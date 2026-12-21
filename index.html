@@ -925,15 +925,6 @@
 
     const prefs = loadPrefs();
 
-    function detectLanguage() {
-      const locales = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || "en"];
-      for (const locale of locales) {
-        const base = String(locale).toLowerCase().split("-")[0];
-        if (I18N[base]) return base;
-      }
-      return "en";
-    }
-
     function freshState(askedHistory = loadAskedHistory()) {
       return {
         phase: "setup",
@@ -945,7 +936,7 @@
         usedQuestions: new Set(),
         askedHistory: new Set(askedHistory),
         soundEnabled: prefs.soundEnabled,
-        language: prefs.language || detectLanguage(),
+        language: prefs.language || "en",
         passEnabled: prefs.passEnabled,
         passPending: false,
         translationEnabled: prefs.translationEnabled,

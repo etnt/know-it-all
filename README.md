@@ -13,7 +13,7 @@ Open `index.html` in a modern browser. The core game works offline.
 3. Choose a topic and answer the question.
 4. Score one point for each correct answer. The first player or team to reach the target score wins.
 
-The interface supports English, Swedish, Spanish, German, and French. Use the language selector to change it.
+English is the default language. The interface also supports Swedish, Spanish, German, and French. Use the language selector to change it.
 
 ## Optional question translation
 

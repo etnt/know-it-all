@@ -58,7 +58,7 @@ const state = {
   currentQuestion: null,       // { q, answers[], correctIndex, asked: bool }
   usedQuestions: new Set(),    // track asked question IDs
   soundEnabled: true,
-  language: 'en',               // init from saved preference/browser: en|sv|es|de|fr
+  language: 'en',               // saved preference or English default: en|sv|es|de|fr
   liveEnabled: false,           // enable only with the optional API module
 };
 
@@ -302,7 +302,7 @@ function t(key) {
 }
 ```
 
-- Add a setup/settings language selector labeled **English**, **Svenska**, **Español**, **Deutsch**, and **Français**. Use the saved preference first; otherwise match `navigator.language` against the supported base codes, including regional variants such as `es-MX` and `fr-CA`, and fall back to English.
+- Add a setup/settings language selector labeled **English**, **Svenska**, **Español**, **Deutsch**, and **Français**. Use English for new players and restore the saved preference on later visits. Do not infer the language from the browser locale.
 - Update `<html lang>` whenever the language changes and persist the preference with `try/catch`. Use `data-i18n` attributes for static labels and `t()` for dynamic messages.
 - Localize every screen, scoreboard label, answer-feedback message, pass modal, error message, and winner screen. Missing keys in any non-English dictionary fall back to English.
 - Switching languages must not reset the game, change scores, or reorder the current answers. Insert player names with safe text APIs rather than HTML strings.
@@ -444,7 +444,7 @@ function checkWinOrNext() {
 24. [ ] Open Trivia DB fallback with batched fetches, per-topic cache, request deduplication, and failure backoff
 
 ### Phase 5 — Internationalization
-25. [ ] Add inline English, Swedish, Spanish, German, and French UI dictionaries, `t()` helper, language selector, browser/default detection, and saved preference
+25. [ ] Add inline English, Swedish, Spanish, German, and French UI dictionaries, `t()` helper, language selector, English default, and saved preference
 26. [ ] Localize every screen/modal and dynamic message; set `<html lang>` and preserve game state on language changes
 27. [ ] Optional: add a human-reviewed Swedish question pack
 28. [ ] Optional: add opt-in browser question/answer translation with original small print, order-safe caching, cancellation, and source-language fallback
@@ -475,7 +475,7 @@ function checkWinOrNext() {
 - [ ] Mobile viewport (375px) is fully usable
 - [ ] Works offline (no network requests for core game)
 - [ ] All five pre-defined UI languages render on every screen/modal, including accented characters (å, ä, ö, ñ, ü, é) and dynamic messages
-- [ ] Browser defaults handle regional variants (sv-SE, es-MX, de-DE, fr-CA); language choice persists, updates `<html lang>`, and does not reset or reorder the current game
+- [ ] New players default to English, including browser locales such as sv-SE, es-MX, de-DE, and fr-CA; saved language choices persist and update `<html lang>` without resetting the game
 - [ ] Missing UI translations fall back to English; offline play makes no translation requests
 - [ ] Translated questions and all four answers keep the original English text visible in small print
 - [ ] Translation cache keys include shuffled answer order and preserve answer/original pairings
