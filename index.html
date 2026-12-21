@@ -302,6 +302,32 @@
     .check-label { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
     .check-label input { width: 21px; height: 21px; margin: 2px 0 0; accent-color: var(--cyan); flex: 0 0 auto; }
 
+    .history-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 18px;
+      padding: 10px 12px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 13px;
+      background: rgba(0, 0, 0, 0.12);
+    }
+    .history-status { flex: 1 1 210px; color: var(--muted); font-size: 0.84rem; line-height: 1.45; }
+    .history-status.exhausted { color: var(--amber); font-weight: 750; }
+    .history-reset {
+      min-height: 48px;
+      max-width: 100%;
+      padding: 7px 9px;
+      color: var(--cyan);
+      border: 0;
+      background: transparent;
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-decoration: underline;
+    }
+
     .primary-button {
       width: 100%;
       margin-top: 24px;
@@ -315,6 +341,7 @@
     }
 
     .primary-button:hover { transform: translateY(-3px); box-shadow: 0 14px 36px rgba(255, 0, 229, 0.25); }
+    .primary-button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; box-shadow: none; }
     .primary-button:active, .secondary-button:active, .answer-button:active { transform: translateY(1px); }
 
     .game-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 8px 0 18px; }
@@ -572,7 +599,12 @@
             </label>
           </div>
 
-          <button class="primary-button" type="submit" data-i18n="startGame">Start game</button>
+          <div class="history-row">
+            <span id="history-status" class="history-status" aria-live="polite"></span>
+            <button id="reset-history-button" class="history-reset" type="button" data-i18n="resetHistory">Reset question history</button>
+          </div>
+
+          <button id="start-game-button" class="primary-button" type="submit" data-i18n="startGame">Start game</button>
         </form>
       </section>
 
@@ -718,6 +750,7 @@
     const QUESTION_IDS = new Set(ALL_QUESTIONS.map(question => question.id));
     const STORAGE_SAVE = "know-it-all:save:v1";
     const STORAGE_PREFS = "know-it-all:prefs:v1";
+    const STORAGE_HISTORY = "know-it-all:asked-history:v1";
 
     const I18N = {
       en: {
@@ -734,6 +767,8 @@
         winnerTitle: "🏆 {name} wins!", tieTitle: "🏆 It's a tie!", tieMessage: "Winners: {names}",
         finalScores: "Final scores", playAgain: "Play again", pointsShort: "pts", scoreFor: "{name}: {score} points",
         resumeTitle: "Resume game?", resumeMessage: "Continue with {name}?", resume: "Resume", startNew: "Start new game",
+        historyRemaining: "New questions remaining: {n}", historyExhausted: "All questions have been asked. Reset history to play again.",
+        resetHistory: "Reset question history", resetHistoryConfirm: "Clear asked-question history and allow repeats?",
         topic_Science: "Science", topic_History: "History", topic_Movies: "Movies", topic_Music: "Music", topic_Sports: "Sports", topic_Geography: "Geography"
       },
       sv: {
@@ -750,6 +785,8 @@
         winnerTitle: "🏆 {name} vinner!", tieTitle: "🏆 Oavgjort!", tieMessage: "Vinnare: {names}",
         finalScores: "Slutresultat", playAgain: "Spela igen", pointsShort: "poäng", scoreFor: "{name}: {score} poäng",
         resumeTitle: "Fortsätt spelet?", resumeMessage: "Fortsätt med {name}?", resume: "Fortsätt", startNew: "Starta nytt spel",
+        historyRemaining: "Nya frågor kvar: {n}", historyExhausted: "Alla frågor har ställts. Återställ historiken för att spela igen.",
+        resetHistory: "Återställ frågehistorik", resetHistoryConfirm: "Vill du rensa frågehistoriken och tillåta upprepningar?",
         topic_Science: "Vetenskap", topic_History: "Historia", topic_Movies: "Filmer", topic_Music: "Musik", topic_Sports: "Sporter", topic_Geography: "Geografi"
       },
       es: {
@@ -766,6 +803,8 @@
         winnerTitle: "🏆 ¡{name} gana!", tieTitle: "🏆 ¡Empate!", tieMessage: "Ganadores: {names}",
         finalScores: "Puntuaciones finales", playAgain: "Jugar de nuevo", pointsShort: "pts", scoreFor: "{name}: {score} puntos",
         resumeTitle: "¿Continuar la partida?", resumeMessage: "¿Continuar con {name}?", resume: "Continuar", startNew: "Empezar una partida nueva",
+        historyRemaining: "Preguntas nuevas restantes: {n}", historyExhausted: "Ya se han hecho todas las preguntas. Restablece el historial para volver a jugar.",
+        resetHistory: "Restablecer historial de preguntas", resetHistoryConfirm: "¿Borrar el historial y permitir preguntas repetidas?",
         topic_Science: "Ciencia", topic_History: "Historia", topic_Movies: "Películas", topic_Music: "Música", topic_Sports: "Deportes", topic_Geography: "Geografía"
       },
       de: {
@@ -782,6 +821,8 @@
         winnerTitle: "🏆 {name} gewinnt!", tieTitle: "🏆 Unentschieden!", tieMessage: "Gewinner: {names}",
         finalScores: "Endergebnisse", playAgain: "Erneut spielen", pointsShort: "Pkte.", scoreFor: "{name}: {score} Punkte",
         resumeTitle: "Spiel fortsetzen?", resumeMessage: "Mit {name} fortfahren?", resume: "Fortsetzen", startNew: "Neues Spiel starten",
+        historyRemaining: "Neue Fragen übrig: {n}", historyExhausted: "Alle Fragen wurden gestellt. Setze den Verlauf zurück, um erneut zu spielen.",
+        resetHistory: "Fragenverlauf zurücksetzen", resetHistoryConfirm: "Fragenverlauf löschen und Wiederholungen erlauben?",
         topic_Science: "Wissenschaft", topic_History: "Geschichte", topic_Movies: "Filme", topic_Music: "Musik", topic_Sports: "Sport", topic_Geography: "Geografie"
       },
       fr: {
@@ -798,6 +839,8 @@
         winnerTitle: "🏆 {name} gagne !", tieTitle: "🏆 Égalité !", tieMessage: "Gagnants : {names}",
         finalScores: "Scores finaux", playAgain: "Rejouer", pointsShort: "pts", scoreFor: "{name} : {score} points",
         resumeTitle: "Reprendre la partie ?", resumeMessage: "Continuer avec {name} ?", resume: "Reprendre", startNew: "Nouvelle partie",
+        historyRemaining: "Nouvelles questions restantes : {n}", historyExhausted: "Toutes les questions ont été posées. Réinitialisez l’historique pour rejouer.",
+        resetHistory: "Réinitialiser l’historique des questions", resetHistoryConfirm: "Effacer l’historique et autoriser les répétitions ?",
         topic_Science: "Sciences", topic_History: "Histoire", topic_Movies: "Films", topic_Music: "Musique", topic_Sports: "Sports", topic_Geography: "Géographie"
       }
     };
@@ -848,7 +891,7 @@
       return "en";
     }
 
-    function freshState() {
+    function freshState(askedHistory = loadAskedHistory()) {
       return {
         phase: "setup",
         players: [],
@@ -857,6 +900,7 @@
         selectedTopic: null,
         currentQuestion: null,
         usedQuestions: new Set(),
+        askedHistory: new Set(askedHistory),
         soundEnabled: prefs.soundEnabled,
         language: prefs.language || detectLanguage(),
         passEnabled: prefs.passEnabled,
@@ -885,6 +929,29 @@
       prefs.soundEnabled = state.soundEnabled;
       prefs.passEnabled = state.passEnabled;
       try { localStorage.setItem(STORAGE_PREFS, JSON.stringify(prefs)); } catch { /* Storage is optional. */ }
+    }
+
+    function loadAskedHistory() {
+      try {
+        const data = JSON.parse(localStorage.getItem(STORAGE_HISTORY) || "[]");
+        return Array.isArray(data) ? [...new Set(data.filter(id => QUESTION_IDS.has(id)))] : [];
+      } catch { return []; }
+    }
+
+    function saveAskedHistory() {
+      try { localStorage.setItem(STORAGE_HISTORY, JSON.stringify([...state.askedHistory])); }
+      catch { /* History still works in memory when storage is unavailable. */ }
+    }
+
+    function mergeAskedHistory(ids) {
+      let changed = false;
+      ids.forEach(id => {
+        if (QUESTION_IDS.has(id) && !state.askedHistory.has(id)) {
+          state.askedHistory.add(id);
+          changed = true;
+        }
+      });
+      if (changed) saveAskedHistory();
     }
 
     function makeNode(tag, className, text) {
@@ -1124,6 +1191,7 @@
       playerCountSelect.value = String(playerCount);
       targetScoreInput.value = String(state.targetScore);
       passEnabledInput.checked = state.passEnabled;
+      renderHistoryStatus();
       participantList.replaceChildren();
 
       for (let index = 0; index < playerCount; index++) {
@@ -1247,8 +1315,30 @@
       if (activeModal === "resume") renderResumeModal();
     }
 
+    function unusedQuestionCount() {
+      return ALL_QUESTIONS.filter(question => !state.askedHistory.has(question.id)).length;
+    }
+
+    function renderHistoryStatus() {
+      const remaining = unusedQuestionCount();
+      const status = $("#history-status");
+      status.textContent = remaining === 0
+        ? t("historyExhausted")
+        : t("historyRemaining", { n: remaining });
+      status.classList.toggle("exhausted", remaining === 0);
+      $("#start-game-button").disabled = remaining === 0;
+    }
+
+    function resetQuestionHistory() {
+      if (!window.confirm(t("resetHistoryConfirm"))) return;
+      state.askedHistory.clear();
+      saveAskedHistory();
+      renderSetup();
+    }
+
     function startGame(event) {
       event.preventDefault();
+      if (unusedQuestionCount() === 0) { renderHistoryStatus(); return; }
       clearResolutionTimer();
       state.targetScore = normalizeTarget(targetScoreInput.value);
       state.passEnabled = passEnabledInput.checked;
@@ -1312,7 +1402,9 @@
     }
 
     function availableQuestions(topic) {
-      return QUESTIONS[topic].filter(question => !state.usedQuestions.has(question.id));
+      return QUESTIONS[topic].filter(question =>
+        !state.usedQuestions.has(question.id) && !state.askedHistory.has(question.id)
+      );
     }
 
     function showTopicSelection() {
@@ -1380,6 +1472,7 @@
       if (!pool.length) return null;
       const source = randomItem(pool);
       state.usedQuestions.add(source.id);
+      mergeAskedHistory([source.id]);
       const order = shuffle([0, 1, 2, 3]);
       return {
         id: source.id,
@@ -1597,10 +1690,11 @@
       const oldLanguage = state.language;
       const oldSound = state.soundEnabled;
       const oldPass = state.passEnabled;
+      const oldAskedHistory = state.askedHistory;
       prefs.language = oldLanguage;
       prefs.soundEnabled = oldSound;
       prefs.passEnabled = oldPass;
-      state = freshState();
+      state = freshState(oldAskedHistory);
       state.language = oldLanguage;
       state.soundEnabled = oldSound;
       state.passEnabled = oldPass;
@@ -1716,6 +1810,7 @@
       state.currentPlayerIndex = saved.currentPlayerIndex;
       state.targetScore = saved.targetScore;
       state.usedQuestions = new Set(saved.usedQuestions);
+      mergeAskedHistory([...saved.usedQuestions, ...loadAskedHistory()]);
       state.selectedTopic = null;
       state.currentQuestion = null;
       state.selectedAnswerIndex = null;
@@ -1822,6 +1917,7 @@
     }
 
     setupForm.addEventListener("submit", startGame);
+    $("#reset-history-button").addEventListener("click", resetQuestionHistory);
     setupForm.addEventListener("keydown", event => {
       if (event.key === "Enter" && event.target.matches("input[type='text'], input[type='number']")) {
         event.preventDefault();
@@ -1883,6 +1979,7 @@
     window.addEventListener("resize", () => { if (state.phase === "winner") resizeConfetti(); });
 
     pendingSave = loadSave();
+    if (pendingSave) mergeAskedHistory(pendingSave.usedQuestions);
     renderAll();
     showScreen("setup");
     if (pendingSave) {

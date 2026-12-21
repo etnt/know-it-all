@@ -211,7 +211,9 @@ const QUESTIONS = {
 };
 ```
 
-**Targets:** 6 topics × 8 questions = 48 questions minimum. Each question gets a unique `id` for the `usedQuestions` Set.
+**Targets:** 6 topics × 8 questions = 48 questions minimum. Each question gets a unique `id` for the current-game `usedQuestions` Set and the persistent `askedHistory` Set.
+
+**Cross-game history:** Asked IDs are saved immediately in `localStorage` under `know-it-all:asked-history:v1` and excluded from subsequent games, including after browser reloads. Current-game progress remains separate. When all 48 questions have been asked, Start is disabled and a confirmed history reset is offered. If storage is unavailable, history still works in memory for the current session.
 
 ### 5.2 Optional: Open Trivia DB Batch Fallback
 
@@ -467,7 +469,9 @@ function checkWinOrNext() {
 - [ ] One API batch serves multiple turns; no request is made for every question
 - [ ] Rapid topic selections share one in-flight request per topic
 - [ ] HTTP 429, API errors, and offline mode fall back to local questions without blocking play
-- [ ] Cached questions are not repeated, and full reset clears cache/used IDs consistently
+- [ ] Current-game progress resets correctly, while cross-game asked history is preserved unless explicitly reset
+- [ ] Asked questions remain excluded after Play Again and browser reload
+- [ ] Exhausting all 48 questions disables Start and the confirmed history reset restores the bank
 - [ ] Wrong answer shows correct answer for ~1.5s
 - [ ] Winner screen triggers at exactly `targetScore`
 - [ ] Play Again fully resets state
@@ -493,7 +497,7 @@ function checkWinOrNext() {
 | `BACKGROUND.md` | Original spec (existing) |
 | `IMPLEMENTATION_PLAN.md` | This document |
 
-**Current implementation:** `index.html` is ~80 KB (~1,750 lines), including 48 questions, five UI dictionaries, avatar setup, synthesized audio, local save/resume, and pass-and-play. Optional OpenTDB, cloud translation, timers, and streak bonuses are not included.
+**Current implementation:** `index.html` is ~91 KB (~2,000 lines), including 48 questions, persistent cross-game asked history, five UI dictionaries, avatar setup, synthesized audio and applause, local save/resume, and pass-and-play. Optional OpenTDB, cloud translation, timers, and streak bonuses are not included.
 
 ---
 
