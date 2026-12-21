@@ -1,0 +1,500 @@
+# Know-It-All — Implementation Plan
+
+> A self-contained, single-file HTML trivia game with a cool visual identity and playful audio effects.
+
+---
+
+## 1. Project Overview
+
+**Goal:** Build a fully playable, turn-based trivia game for 2–6 players in a single `index.html` file — no build step, no external dependencies, works offline.
+
+**Deliverable:** `index.html` containing all HTML, CSS, and JavaScript inline.
+
+**Design pillars:**
+| Pillar | Description |
+|---|---|
+| **Self-contained** | One file, zero external requests (except optional API fallback) |
+| **Cool visuals** | Dark neon aesthetic, smooth animations, responsive layout |
+| **Fun audio** | Web Audio API-generated sound effects (no audio files needed) |
+| **Robust state machine** | Clean phase transitions, no dead ends |
+| **Multi-lingual UI** | Inline English, Swedish, Spanish, German, and French dictionaries; optional cached question translation |
+
+---
+
+## 2. Technical Architecture
+
+### 2.1 Single-File Structure
+
+```
+index.html
+├── <head>
+│   ├── <meta> viewport, charset, title
+│   └── <style>  …all CSS… (~400 lines)
+├── <body>
+│   ├── #setup-screen      (player config)
+│   ├── #game-screen       (topic + question + scoreboard)
+│   ├── #winner-screen     (celebration)
+│   ├── #pass-modal        (pass-and-play confirmation)
+│   └── <script> …all JS… (~600 lines)
+│       ├── CONFIG & DATA   (QUESTIONS, I18N, topics, colors)
+│       ├── I18N            (Five pre-defined UI language dictionaries)
+│       ├── QUESTION SERVICE (local bank + batched API cache)
+│       ├── AUDIO ENGINE    (Web Audio API synth)
+│       ├── STATE           (game state object)
+│       ├── RENDERERS       (DOM update functions per screen)
+│       ├── STATE MACHINE   (phase transitions)
+│       └── INIT            (event listeners, boot)
+```
+
+### 2.2 State Object
+
+```javascript
+const state = {
+  phase: 'setup',              // 'setup' | 'topic' | 'question' | 'resolve' | 'winner'
+  players: [],                 // [{ name, nameIsDefault, avatar, score, color }]
+  currentPlayerIndex: 0,
+  targetScore: 5,
+  selectedTopic: null,
+  currentQuestion: null,       // { q, answers[], correctIndex, asked: bool }
+  usedQuestions: new Set(),    // track asked question IDs
+  soundEnabled: true,
+  language: 'en',               // init from saved preference/browser: en|sv|es|de|fr
+  liveEnabled: false,           // enable only with the optional API module
+};
+
+const liveCache = new Map();     // optional per-topic API cache; empty in MVP
+```
+
+### 2.3 State Machine Diagram
+
+```
+     ┌─────────┐   Start    ┌──────────┐
+     │  SETUP  │ ─────────▶ │  TOPIC   │ ◀────────┐
+     └─────────┘            └────┬─────┘          │
+                                 │ pick topic     │ next turn
+                                 ▼                │
+                           ┌───────────┐          │
+                           │ QUESTION  │          │
+                           └─────┬─────┘          │
+                                 │ answer         │
+                                 ▼                │
+                           ┌───────────┐  no win  │
+                           │  RESOLVE  │ ─────────┘
+                           └─────┬─────┘
+                                 │ win!
+                                 ▼
+                           ┌───────────┐
+                           │  WINNER   │ ──▶ Play Again ──▶ SETUP
+                           └───────────┘
+```
+
+---
+
+## 3. Visual Design
+
+### 3.1 Aesthetic: "Neon Game Night"
+
+| Element | Choice |
+|---|---|
+| **Background** | Deep dark gradient (`#0f0c29 → #302b63 → #24243e`) with subtle animated particles/stars |
+| **Accent colors** | Neon cyan `#00f5ff`, magenta `#ff00e5`, lime `#b6ff00`, amber `#ffb800` |
+| **Typography** | Google-system stack: `'Segoe UI', system-ui` for body; bold, wide-tracking headers |
+| **Cards/Panels** | Glassmorphism: `backdrop-filter: blur(12px)`, semi-transparent white borders, soft glow shadows |
+| **Buttons** | Large, rounded, gradient fills with hover lift + glow; answer buttons color-coded (A=cyan, B=magenta, C=lime, D=amber) |
+| **Animations** | CSS transitions + keyframes: screen fade/slide, button pop on hover, correct-answer pulse, wrong-answer shake, confetti burst on win |
+
+### 3.2 Screen Layouts
+
+**Setup Screen**
+- Centered card with game logo/title (animated gradient text)
+- Participant count selector (2–6 players or teams) → rows with a color dot, avatar preview/picker, name input, and 🎲 randomize button
+- Winning score slider or stepper (default 5, range 3–15)
+- Sound toggle 🔊/🔇 and five-language selector
+- Big "START GAME" button
+
+**Game Screen**
+- Top bar: scoreboard chips for each participant (avatar, name, score, color); active player highlighted with glow + bounce
+- Center panel swaps between:
+  - *Topic selection:* active participant's avatar/name above a grid of topic cards with icons + remaining question counts
+  - *Question view:* topic badge, question text (large), 2×2 grid of answer buttons
+- Bottom: subtle progress indicator (questions asked / total)
+
+**Winner Screen**
+- Full-screen confetti canvas animation
+- Large winning avatar with bounce/glow + "🏆 [Player/Team Name] WINS!"
+- Final scoreboard with every participant's avatar
+- "Play Again" button
+
+**Pass Modal** (optional feature)
+- Overlay: "[Avatar] Pass the device to **[Next Player/Team]**" + "I'm Ready" button
+
+### 3.3 Responsive Behavior
+
+- Mobile-first: single column, stacked answer buttons on narrow screens
+- Setup rows stack without horizontal overflow; scoreboard chips wrap or scroll horizontally
+- `clamp()` for fluid font sizes
+- Touch-friendly hit targets (min 48px), including avatar choices
+
+### 3.4 Player/Team Names & Avatars
+
+- Use an inline emoji set such as `["🦊", "🐼", "🦁", "🐸", "🐙", "🦄", "🤖", "👽", "🐝", "🦖", "👾", "🎃"]`; no image assets or network requests.
+- Assign unique random avatars and distinct colors from a six-color palette by default. The 🎲 button randomizes the participant's avatar/color without changing their name.
+- Label the input **"Player or team name"**. Trim names, cap them at 24 characters, and use a localized `Player N` fallback when blank; render names with safe text APIs. Track generated names separately from custom names so defaults follow language changes and rematches while custom names remain unchanged.
+- Build the picker as an accessible radio-style group with accessible labels, keyboard focus, a visible selected state, and large touch targets. Selection gets a glow/bounce animation and a playful pop sound.
+- Each participant can represent an individual or a team; separate team-scoring mechanics are not part of the MVP. Carry the chosen avatar through every scoreboard, turn prompt, pass modal, and winner celebration.
+
+---
+
+## 4. Audio Engine (Web Audio API)
+
+No audio files — all sounds synthesized procedurally for zero dependencies.
+
+### 4.1 Sound Design
+
+| Event | Sound | Synthesis |
+|---|---|---|
+| **Button hover** | Soft tick | Short sine blip, 800Hz, 30ms |
+| **Button click** | Pop | Square wave, pitch drop 600→300Hz, 80ms |
+| **Avatar select/randomize** | Bubbly pop | Short sine pitch rise with a soft secondary blip, 120ms |
+| **Correct answer** | Happy arpeggio | 3 ascending sine notes (C5→E5→G5), 100ms each |
+| **Wrong answer** | Sad trombone-ish | Descending sawtooth (300→150Hz) with vibrato, 400ms |
+| **Turn pass** | Whoosh | Filtered noise sweep, 200ms |
+| **Win** | Fanfare + applause | 5-note arpeggio, filtered crowd swell, and 44 randomized claps over ~2.8s |
+| **Game start** | Power-up | Rising sweep 200→1200Hz, 300ms |
+
+### 4.2 Implementation Sketch
+
+```javascript
+const AudioEngine = {
+  ctx: null,
+  init() { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); },
+  tone({ freq, type = 'sine', duration = 0.1, gain = 0.15, slideTo = null }) {
+    if (!state.soundEnabled) return;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+    if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, this.ctx.currentTime + duration);
+    g.gain.setValueAtTime(gain, this.ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+    osc.connect(g).connect(this.ctx.destination);
+    osc.start(); osc.stop(this.ctx.currentTime + duration);
+  },
+  correct()   { [523, 659, 784].forEach((f, i) => setTimeout(() => this.tone({ freq: f }), i * 100)); },
+  wrong()     { this.tone({ freq: 300, type: 'sawtooth', duration: 0.4, slideTo: 150 }); },
+  click()     { this.tone({ freq: 600, type: 'square', duration: 0.08, slideTo: 300 }); },
+  win()       { [523, 659, 784, 1047, 1319].forEach((f, i) => setTimeout(() => this.tone({ freq: f, duration: 0.2 }), i * 120)); },
+  // … hover, whoosh, powerUp similar
+};
+```
+
+> **Note:** AudioContext requires a user gesture to start — initialize on first click (the Start Game button).
+
+---
+
+## 5. Question Data & Internationalization
+
+### 5.1 Hardcoded Question Bank (offline-first)
+
+```javascript
+const QUESTIONS = {
+  "Science": [
+    { id: "sci1", q: "What planet is known as the Red Planet?",
+      answers: ["Venus", "Mars", "Jupiter", "Mercury"], correct: 1 },
+    // … 8–10 per topic
+  ],
+  "History": [ /* … */ ],
+  "Movies":  [ /* … */ ],
+  "Music":   [ /* … */ ],
+  "Sports":  [ /* … */ ],
+  "Geography": [ /* … */ ],
+};
+```
+
+**Targets:** 6 topics × 8 questions = 48 questions minimum. Each question gets a unique `id` for the `usedQuestions` Set.
+
+### 5.2 Optional: Open Trivia DB Batch Fallback
+
+Use the live API to **refill a per-topic cache in batches**, never to fetch an individual question during every turn. The hardcoded bank remains the offline-first source.
+
+```javascript
+// liveCache: topic -> { questions: [], pending: null, nextRetryAt: 0 }
+async function ensureLiveQuestions(topic, categoryId) {
+  const cache = liveCache.get(topic) ?? {
+    questions: [], pending: null, nextRetryAt: 0
+  };
+  liveCache.set(topic, cache);
+
+  if (getAvailableQuestions(topic).length >= 5) return; // enough unasked questions
+  if (cache.pending) return cache.pending; // share one in-flight request
+  if (Date.now() < cache.nextRetryAt) return; // failure backoff
+
+  cache.pending = (async () => {
+    try {
+      const res = await fetch(
+        `https://opentdb.com/api.php?amount=20&category=${categoryId}&type=multiple`
+      );
+      if (!res.ok) throw new Error(`HTTP ${res.status}`); // includes 429
+      const data = await res.json();
+      if (data.response_code !== 0) {
+        throw new Error(`API response code ${data.response_code}`);
+      }
+
+      const incoming = data.results.map(normalizeOpenTdbQuestion);
+      cache.questions.push(...dedupeQuestions(cache.questions, incoming));
+    } catch (error) {
+      cache.nextRetryAt = Date.now() + 30_000; // example backoff
+      console.warn(`Live questions unavailable for ${topic}`, error);
+      // Keep playing from the hardcoded bank; retry later if appropriate.
+    } finally {
+      cache.pending = null;
+    }
+  })();
+
+  return cache.pending;
+}
+```
+
+- Fetch **20 questions** when a topic's combined local/cached, unasked pool falls below a low-water mark of **5**. One batch therefore serves many turns.
+- `normalizeOpenTdbQuestion` decodes HTML entities, assigns a unique ID, shuffles the four answers, and records the correct answer index. `dedupeQuestions` removes duplicates against the local bank, cache, and `usedQuestions`.
+- Consume local and cached questions through the same `pickQuestion` path. Start a refill when the pool is low, but only await it when no question is immediately available; optionally show a nonblocking loading indicator.
+- Keep the cache in memory per topic for the current game. The shared `pending` Promise prevents rapid clicks from creating duplicate requests. Clear the cache on a full reset, or preserve used-question IDs consistently.
+- Handle network errors, HTTP failures (including **429**), and nonzero API `response_code` values. Back off after failures and fall back to local questions without blocking or softlocking the game. OpenTDB normally sends `access-control-allow-origin: *`, but offline/network restrictions still require this fallback.
+- If persistence is added later, cache normalized questions with a timestamp in `localStorage`; never serialize the in-flight Promise.
+
+### 5.3 Pre-defined UI Languages
+
+Ship **English (`en`), Swedish (`sv`), Spanish (`es`), German (`de`), and French (`fr`)** UI dictionaries inline. These pre-defined languages cover interface text; they do **not** automatically translate question content.
+
+```javascript
+const I18N = {
+  en: {
+    startGame: "Start game",
+    selectTopic: "Choose a topic",
+    playAgain: "Play again"
+  },
+  sv: {
+    startGame: "Starta spelet",
+    selectTopic: "Välj ämne",
+    playAgain: "Spela igen"
+  },
+  es: {
+    startGame: "Iniciar partida",
+    selectTopic: "Elige un tema",
+    playAgain: "Jugar de nuevo"
+  },
+  de: {
+    startGame: "Spiel starten",
+    selectTopic: "Thema auswählen",
+    playAgain: "Erneut spielen"
+  },
+  fr: {
+    startGame: "Commencer la partie",
+    selectTopic: "Choisir un thème",
+    playAgain: "Rejouer"
+  }
+};
+
+function t(key) {
+  return I18N[state.language]?.[key] ?? I18N.en[key] ?? key;
+}
+```
+
+- Add a setup/settings language selector labeled **English**, **Svenska**, **Español**, **Deutsch**, and **Français**. Use the saved preference first; otherwise match `navigator.language` against the supported base codes, including regional variants such as `es-MX` and `fr-CA`, and fall back to English.
+- Update `<html lang>` whenever the language changes and persist the preference with `try/catch`. Use `data-i18n` attributes for static labels and `t()` for dynamic messages.
+- Localize every screen, scoreboard label, answer-feedback message, pass modal, error message, and winner screen. Missing keys in any non-English dictionary fall back to English.
+- Switching languages must not reset the game, change scores, or reorder the current answers. Insert player names with safe text APIs rather than HTML strings.
+- Keep player/team names and proper nouns unchanged; avatar emoji are language-neutral, while picker labels and default participant names are localized. A human-reviewed Swedish question pack can be added separately for higher-quality offline content.
+
+### 5.4 Optional On-Demand Question Translation
+
+Keep machine translation out of the core offline loop. The preferred optional implementation uses an official provider, such as **Google Cloud Translation API**, behind a small serverless/backend proxy. Do not embed private credentials in the public HTML or depend on unofficial Google Translate web endpoints.
+
+```javascript
+const translationCache = new Map();
+// `${question.id}:${sourceLang}:${targetLang}` ->
+// { q, answers, correct, providerVersion }
+```
+
+1. Record each question's source language (`en` for the initial bank). When question translation is enabled, use the selected UI language as the target language.
+2. Check `translationCache` before rendering. A cache hit renders immediately; include the provider/version in the key when translations can change.
+3. On a miss, send the **question and all four answers together** in one provider request, preserving their array positions and the correct-answer index. Never translate the correct answer separately.
+4. Show a translating indicator and render only after a complete success or a short timeout/failure fallback. Never swap question or answer text after players have started answering.
+5. Cache only complete, successful translations in memory; optionally persist them with a timestamp and provider version. Reuse the existing question-cache infrastructure where practical.
+6. On network, CORS, authentication, quota, or rate-limit failures, render the original source question and continue without a retry loop during the turn.
+7. The proxy protects provider credentials, enforces quotas/rate limits, and can cache responses. Never send player names or other personal data to the translation provider.
+8. The core `index.html` remains self-contained and fully playable without the proxy. Label machine-translated content where appropriate; reviewed question packs remain preferable for the offline bank.
+
+---
+
+## 6. Core Game Loop Implementation
+
+### 6.1 Phase Functions
+
+| Function | Responsibility |
+|---|---|
+| `initSetup()` | Render participant name/avatar inputs, bind picker/randomizer and start button |
+| `startGame()` | Populate `state.players`, hide setup, show game, → `showTopicSelection()` |
+| `showTopicSelection()` | Render topic buttons; disable exhausted topics; highlight active player |
+| `selectTopic(topic)` | Pick a local/cached unasked question, refilling low caches in batches → `showQuestion()` |
+| `showQuestion()` | Render question + 4 answer buttons, enable clicks |
+| `handleAnswer(index)` | Lock buttons, evaluate, play sound, → `resolveTurn(correct)` |
+| `resolveTurn(correct)` | Update score, check win, highlight correct answer on wrong (1.5s), → next phase |
+| `nextTurn()` | Advance `currentPlayerIndex`, optionally show pass modal, → `showTopicSelection()` |
+| `showWinner()` | Confetti + fanfare + large winning avatar + final scores |
+| `resetGame()` | Clear state, → `initSetup()` |
+
+### 6.2 Key Logic Snippets
+
+**Random unasked question with batched cache refill:**
+```javascript
+function getAvailableQuestions(topic) {
+  const cached = liveCache.get(topic)?.questions ?? [];
+  return [...QUESTIONS[topic], ...cached]
+    .filter(q => !state.usedQuestions.has(q.id));
+}
+
+async function pickQuestion(topic) {
+  let pool = getAvailableQuestions(topic);
+
+  if (state.liveEnabled && pool.length < 5) {
+    const pending = ensureLiveQuestions(topic, TOPIC_CATEGORIES[topic]);
+    if (pool.length === 0) await pending; // block only when necessary
+    pool = getAvailableQuestions(topic);
+  }
+
+  if (pool.length === 0) return null; // local + live sources exhausted
+  const q = pool[Math.floor(Math.random() * pool.length)];
+  state.usedQuestions.add(q.id);
+  return q;
+}
+```
+
+**Answer resolution:**
+```javascript
+function handleAnswer(selectedIndex) {
+  state.phase = 'resolve';
+  disableAnswerButtons();
+  const correct = selectedIndex === state.currentQuestion.correct;
+
+  if (correct) {
+    AudioEngine.correct();
+    state.players[state.currentPlayerIndex].score++;
+    markButton(selectedIndex, 'correct');
+    setTimeout(() => checkWinOrNext(), 800);
+  } else {
+    AudioEngine.wrong();
+    markButton(selectedIndex, 'wrong');
+    markButton(state.currentQuestion.correct, 'correct-reveal');
+    setTimeout(() => checkWinOrNext(), 1500); // learn the answer
+  }
+}
+
+function checkWinOrNext() {
+  const p = state.players[state.currentPlayerIndex];
+  if (p.score >= state.targetScore) return showWinner();
+  nextTurn();
+}
+```
+
+---
+
+## 7. Optional Features (Post-MVP)
+
+| Feature | Effort | Notes |
+|---|---|---|
+| **localStorage persistence** | Low | Save `state` JSON after each turn; offer "Resume game?" on load |
+| **Pass-and-play modal** | Low | Overlay between turns: "[Avatar] Pass to [Name]" + ready button |
+| **Open Trivia DB API** | Medium | See §5.2; adds infinite questions |
+| **Five-language UI** | Low | Inline English, Swedish, Spanish, German, and French dictionaries; selector and saved preference; see §5.3 |
+| **On-demand question translation** | Medium | Optional official provider via proxy, complete-question cache, and source fallback; see §5.4 |
+| **Timer per question** | Medium | 15s countdown bar; timeout = wrong answer |
+| **Streak bonus** | Low | +2 points for 3 correct in a row, with special sound |
+
+---
+
+## 8. Implementation Order
+
+### Phase 1 — Skeleton (MVP core loop)
+1. [ ] HTML structure: 3 screens + modal, hidden/shown via `.active` class
+2. [ ] CSS reset + dark theme base + layout for all screens
+3. [ ] `state` object + `QUESTIONS` data (start with 3 topics × 5 questions)
+4. [ ] Setup screen logic: participant count, name inputs, inline avatar picker/randomizer, color assignment, target score, start button
+5. [ ] Topic selection rendering + exhaustion disabling
+6. [ ] Question rendering + answer handling
+7. [ ] Turn resolution + win check + winner screen
+8. [ ] **Milestone:** Playable end-to-end game (ugly but functional)
+
+### Phase 2 — Visual Polish
+9. [ ] Glassmorphism panels, neon accents, gradient title
+10. [ ] Screen transition animations (fade/slide)
+11. [ ] Button hover/press effects, answer color-coding
+12. [ ] Correct/wrong answer animations (pulse, shake)
+13. [ ] Scoreboard with avatars and active-player highlight
+14. [ ] Winner screen with large avatar and confetti (canvas or CSS particles)
+15. [ ] Responsive tuning (mobile + desktop)
+16. [ ] **Milestone:** Looks cool, feels smooth
+
+### Phase 3 — Audio & Delight
+17. [ ] `AudioEngine` module (init on first gesture)
+18. [ ] Wire sounds: click, hover, avatar select/randomize, correct, wrong, win, turn-pass
+19. [ ] Sound toggle in UI, persisted preference
+20. [ ] **Milestone:** Full sensory experience
+
+### Phase 4 — Extras (optional)
+21. [ ] Expand question bank to 6 topics × 8+ questions
+22. [ ] localStorage save/resume
+23. [ ] Pass-and-play modal
+24. [ ] Open Trivia DB fallback with batched fetches, per-topic cache, request deduplication, and failure backoff
+
+### Phase 5 — Internationalization
+25. [ ] Add inline English, Swedish, Spanish, German, and French UI dictionaries, `t()` helper, language selector, browser/default detection, and saved preference
+26. [ ] Localize every screen/modal and dynamic message; set `<html lang>` and preserve game state on language changes
+27. [ ] Optional: add a human-reviewed Swedish question pack
+28. [ ] Optional: add on-demand question/answer translation through an official provider proxy with complete-question caching, timeout, and source-language fallback
+29. [ ] Final QA: edge cases (exhausted topics, refresh mid-game, rapid clicking, language switching, translation failures)
+
+---
+
+## 9. Testing Checklist
+
+- [ ] 2 and 6 players/teams work, including name/avatar setup and scoreboard rendering
+- [ ] Blank names receive localized defaults; long names are validated and rendered safely
+- [ ] Avatar picker/randomizer works with keyboard and touch; avatars appear in turn prompts, pass modal, and winner screen
+- [ ] Target score 3 and 15 both reachable
+- [ ] Topic button disables when all questions used
+- [ ] All topics exhausted → graceful message (no softlock)
+- [ ] One API batch serves multiple turns; no request is made for every question
+- [ ] Rapid topic selections share one in-flight request per topic
+- [ ] HTTP 429, API errors, and offline mode fall back to local questions without blocking play
+- [ ] Cached questions are not repeated, and full reset clears cache/used IDs consistently
+- [ ] Wrong answer shows correct answer for ~1.5s
+- [ ] Winner screen triggers at exactly `targetScore`
+- [ ] Play Again fully resets state
+- [ ] Names and avatars persist through save/resume and reset consistently on Play Again
+- [ ] Sound toggle mutes/unmutes all effects
+- [ ] Rapid double-click on answers doesn't double-score
+- [ ] Mobile viewport (375px) is fully usable
+- [ ] Works offline (no network requests for core game)
+- [ ] All five pre-defined UI languages render on every screen/modal, including accented characters (å, ä, ö, ñ, ü, é) and dynamic messages
+- [ ] Browser defaults handle regional variants (sv-SE, es-MX, de-DE, fr-CA); language choice persists, updates `<html lang>`, and does not reset or reorder the current game
+- [ ] Missing UI translations fall back to English; offline play makes no translation requests
+- [ ] Question translation caches the question and all answers together and never changes answers mid-question
+- [ ] Translation timeout/network/auth/rate-limit failures show the source question without blocking play
+- [ ] No provider credentials are embedded in the HTML, and no player names are sent to the translation provider
+
+---
+
+## 10. File Summary
+
+| File | Purpose |
+|---|---|
+| `index.html` | The entire game — HTML + CSS + JS inline |
+| `BACKGROUND.md` | Original spec (existing) |
+| `IMPLEMENTATION_PLAN.md` | This document |
+
+**Current implementation:** `index.html` is ~80 KB (~1,750 lines), including 48 questions, five UI dictionaries, avatar setup, synthesized audio, local save/resume, and pass-and-play. Optional OpenTDB, cloud translation, timers, and streak bonuses are not included.
+
+---
+
+*Let's build something fun. 🎮*

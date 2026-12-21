@@ -1,0 +1,1894 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0f0c29">
+  <title>Know-It-All — Neon Trivia</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0f0c29;
+      --panel: rgba(255, 255, 255, 0.075);
+      --panel-strong: rgba(20, 20, 46, 0.94);
+      --line: rgba(255, 255, 255, 0.16);
+      --text: #f7f7ff;
+      --muted: #b9b8d3;
+      --cyan: #00f5ff;
+      --magenta: #ff00e5;
+      --lime: #b6ff00;
+      --amber: #ffb800;
+      --violet: #8b5cff;
+      --danger: #ff5c7a;
+      --correct: #55f2a5;
+      --shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+
+    html { min-width: 320px; background: var(--bg); }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at 15% 15%, rgba(0, 245, 255, 0.12), transparent 32rem),
+        radial-gradient(circle at 85% 25%, rgba(255, 0, 229, 0.11), transparent 30rem),
+        linear-gradient(135deg, #0f0c29, #302b63 52%, #24243e);
+      background-attachment: fixed;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.32;
+      background-image:
+        radial-gradient(circle, #fff 0 1px, transparent 1.5px),
+        radial-gradient(circle, var(--cyan) 0 1px, transparent 1.5px);
+      background-position: 0 0, 32px 42px;
+      background-size: 96px 96px, 128px 128px;
+      animation: starDrift 24s linear infinite;
+    }
+
+    button, input, select { font: inherit; }
+    button, select, input[type="checkbox"], input[type="radio"] { cursor: pointer; }
+    button { color: inherit; }
+    button:disabled { cursor: not-allowed; }
+    button, input, select, summary { -webkit-tap-highlight-color: transparent; }
+
+    :focus-visible {
+      outline: 3px solid var(--cyan);
+      outline-offset: 3px;
+    }
+
+    .sr-only {
+      position: absolute !important;
+      width: 1px !important;
+      height: 1px !important;
+      padding: 0 !important;
+      margin: -1px !important;
+      overflow: hidden !important;
+      clip: rect(0, 0, 0, 0) !important;
+      white-space: nowrap !important;
+      border: 0 !important;
+    }
+
+    .app {
+      position: relative;
+      z-index: 1;
+      width: min(1120px, 100%);
+      min-height: 100vh;
+      margin: 0 auto;
+      padding: 18px clamp(14px, 3vw, 32px) 40px;
+    }
+
+    .global-controls {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .control-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 48px;
+      padding: 5px 8px 5px 12px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--panel);
+      backdrop-filter: blur(12px);
+    }
+
+    .control-group label {
+      color: var(--muted);
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    select, input[type="number"] {
+      min-height: 44px;
+      color: var(--text);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #171632;
+    }
+
+    select { padding: 7px 30px 7px 10px; }
+    input[type="number"] { width: 76px; padding: 7px 10px; }
+
+    .sound-button, .icon-button, .secondary-button, .primary-button, .end-button {
+      min-height: 48px;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      font-weight: 800;
+      transition: transform 160ms ease, box-shadow 160ms ease, background 160ms ease;
+    }
+
+    .sound-button {
+      padding: 8px 13px;
+      background: var(--panel);
+      backdrop-filter: blur(12px);
+    }
+
+    .sound-button:hover, .icon-button:hover, .secondary-button:hover, .end-button:hover {
+      transform: translateY(-2px);
+      background: rgba(255, 255, 255, 0.13);
+    }
+
+    .screen { display: none; }
+    .screen.active { display: block; animation: screenIn 360ms ease both; }
+
+    .glass {
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      background: var(--panel);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(16px);
+    }
+
+    .setup-card {
+      width: min(820px, 100%);
+      margin: clamp(12px, 4vh, 42px) auto 0;
+      padding: clamp(20px, 4vw, 38px);
+    }
+
+    .hero { text-align: center; margin-bottom: 28px; }
+
+    .game-title {
+      margin: 0;
+      font-size: clamp(2.6rem, 8vw, 5.4rem);
+      line-height: 0.98;
+      letter-spacing: -0.055em;
+      font-weight: 950;
+      color: transparent;
+      background: linear-gradient(90deg, var(--cyan), var(--magenta), var(--amber), var(--cyan));
+      background-size: 300% auto;
+      background-clip: text;
+      -webkit-background-clip: text;
+      animation: titleShift 7s linear infinite;
+    }
+
+    .game-title.small {
+      font-size: clamp(1.5rem, 4vw, 2.2rem);
+      letter-spacing: -0.04em;
+    }
+
+    .tagline { margin: 14px 0 0; color: var(--muted); font-size: clamp(1rem, 2vw, 1.15rem); }
+
+    .setup-section { margin-top: 24px; }
+    .setup-section h2 { margin: 0 0 12px; font-size: 1.05rem; }
+
+    .field-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin: 14px 0;
+    }
+
+    .field-row label, .check-label { font-weight: 750; }
+    .field-hint { display: block; margin-top: 4px; color: var(--muted); font-size: 0.85rem; font-weight: 500; }
+
+    .participant-list { display: grid; gap: 12px; }
+
+    .participant-row {
+      position: relative;
+      display: grid;
+      grid-template-columns: auto auto minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 10px;
+      padding: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 16px;
+      background: rgba(0, 0, 0, 0.16);
+    }
+
+    .color-dot {
+      width: 15px;
+      height: 15px;
+      margin: 0 4px;
+      border-radius: 50%;
+      background: var(--player-color);
+      box-shadow: 0 0 14px var(--player-color);
+    }
+
+    .avatar-picker { position: relative; }
+    .avatar-picker summary { list-style: none; }
+    .avatar-picker summary::-webkit-details-marker { display: none; }
+
+    .avatar-summary {
+      display: grid;
+      place-items: center;
+      width: 52px;
+      height: 52px;
+      border: 1px solid var(--line);
+      border-radius: 15px;
+      background: rgba(255, 255, 255, 0.07);
+      font-size: 1.75rem;
+      cursor: pointer;
+      transition: transform 160ms ease, border-color 160ms ease;
+    }
+
+    .avatar-summary:hover { transform: rotate(-5deg) scale(1.06); border-color: var(--cyan); }
+    .avatar-picker[open] .avatar-summary { border-color: var(--cyan); box-shadow: 0 0 20px rgba(0, 245, 255, 0.25); }
+
+    .avatar-options {
+      position: absolute;
+      z-index: 30;
+      top: calc(100% + 9px);
+      left: 0;
+      display: grid;
+      grid-template-columns: repeat(6, 48px);
+      gap: 7px;
+      width: max-content;
+      max-width: calc(100vw - 40px);
+      padding: 10px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: var(--panel-strong);
+      box-shadow: var(--shadow);
+    }
+
+    .avatar-option { position: relative; display: block; width: 48px; height: 48px; }
+    .avatar-option input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+
+    .avatar-option span {
+      display: grid;
+      place-items: center;
+      width: 48px;
+      height: 48px;
+      border: 2px solid transparent;
+      border-radius: 13px;
+      background: rgba(255, 255, 255, 0.06);
+      font-size: 1.55rem;
+      transition: transform 140ms ease, border-color 140ms ease, background 140ms ease;
+    }
+
+    .avatar-option:hover span { transform: translateY(-2px) scale(1.08); }
+    .avatar-option input:checked + span {
+      border-color: var(--cyan);
+      background: rgba(0, 245, 255, 0.14);
+      box-shadow: 0 0 18px rgba(0, 245, 255, 0.3);
+      animation: avatarPop 260ms ease;
+    }
+    .avatar-option input:focus-visible + span { outline: 3px solid var(--amber); outline-offset: 2px; }
+
+    .participant-name {
+      width: 100%;
+      min-width: 0;
+      min-height: 50px;
+      padding: 10px 13px;
+      color: var(--text);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: rgba(10, 10, 28, 0.72);
+      font-weight: 700;
+      cursor: text;
+    }
+
+    .participant-name:focus { border-color: var(--cyan); }
+    .icon-button { width: 50px; padding: 0; background: rgba(255, 255, 255, 0.07); font-size: 1.25rem; }
+
+    .check-row { justify-content: flex-start; align-items: flex-start; }
+    .check-label { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
+    .check-label input { width: 21px; height: 21px; margin: 2px 0 0; accent-color: var(--cyan); flex: 0 0 auto; }
+
+    .primary-button {
+      width: 100%;
+      margin-top: 24px;
+      padding: 13px 22px;
+      color: #071022;
+      border: 0;
+      background: linear-gradient(135deg, var(--cyan), #7d8cff 52%, var(--magenta));
+      box-shadow: 0 10px 30px rgba(0, 245, 255, 0.2);
+      font-size: 1.05rem;
+      letter-spacing: 0.02em;
+    }
+
+    .primary-button:hover { transform: translateY(-3px); box-shadow: 0 14px 36px rgba(255, 0, 229, 0.25); }
+    .primary-button:active, .secondary-button:active, .answer-button:active { transform: translateY(1px); }
+
+    .game-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 8px 0 18px; }
+    .end-button, .secondary-button { padding: 9px 15px; background: rgba(255, 255, 255, 0.07); }
+
+    .scoreboard { display: flex; flex-wrap: wrap; gap: 9px; margin-bottom: 18px; }
+
+    .score-chip {
+      --player-color: var(--cyan);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      padding: 8px 12px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.055);
+      transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+    }
+
+    .score-chip.active {
+      border-color: var(--player-color);
+      box-shadow: 0 0 20px color-mix(in srgb, var(--player-color) 35%, transparent);
+      transform: translateY(-2px);
+    }
+
+    .score-avatar { font-size: 1.45rem; }
+    .score-name { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 800; }
+    .score-value { color: var(--player-color); font-size: 1.15rem; font-weight: 950; }
+    .score-unit { color: var(--muted); font-size: 0.72rem; text-transform: uppercase; }
+
+    .game-panel { padding: clamp(18px, 4vw, 34px); }
+    .turn-heading { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 0 0 22px; text-align: center; font-size: clamp(1.25rem, 3vw, 1.8rem); }
+    .turn-avatar { font-size: 2.2rem; animation: avatarPop 350ms ease; }
+
+    .topic-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 13px; }
+
+    .topic-button {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      align-items: center;
+      gap: 4px 12px;
+      min-height: 104px;
+      padding: 16px;
+      text-align: left;
+      border: 1px solid var(--line);
+      border-radius: 17px;
+      background: rgba(255, 255, 255, 0.055);
+      transition: transform 160ms ease, border-color 160ms ease, background 160ms ease;
+    }
+
+    .topic-button:hover:not(:disabled) { transform: translateY(-4px); border-color: var(--cyan); background: rgba(0, 245, 255, 0.08); }
+    .topic-button:disabled { opacity: 0.38; }
+    .topic-icon { grid-row: 1 / 3; font-size: 2rem; }
+    .topic-name { font-weight: 900; }
+    .topic-remaining { color: var(--muted); font-size: 0.8rem; }
+
+    .question-meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 0.85rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.09em; }
+    .topic-badge { padding: 6px 10px; color: var(--cyan); border: 1px solid rgba(0, 245, 255, 0.3); border-radius: 999px; }
+
+    .question-text { max-width: 850px; margin: 24px auto 28px; text-align: center; font-size: clamp(1.35rem, 3.4vw, 2.15rem); line-height: 1.3; }
+    .answer-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; }
+
+    .answer-button {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      min-height: 76px;
+      padding: 13px 16px;
+      text-align: left;
+      border: 1px solid var(--answer-color);
+      border-radius: 16px;
+      background: color-mix(in srgb, var(--answer-color) 8%, transparent);
+      font-weight: 750;
+      transition: transform 150ms ease, box-shadow 150ms ease, background 150ms ease;
+    }
+
+    .answer-button:hover:not(:disabled) { transform: translateY(-3px); background: color-mix(in srgb, var(--answer-color) 17%, transparent); box-shadow: 0 8px 24px color-mix(in srgb, var(--answer-color) 18%, transparent); }
+    .answer-button:disabled { cursor: default; }
+    .answer-0 { --answer-color: var(--cyan); }
+    .answer-1 { --answer-color: var(--magenta); }
+    .answer-2 { --answer-color: var(--lime); }
+    .answer-3 { --answer-color: var(--amber); }
+
+    .answer-letter {
+      display: grid;
+      place-items: center;
+      flex: 0 0 auto;
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      color: #0b1020;
+      background: var(--answer-color);
+      font-weight: 950;
+    }
+
+    .answer-button.correct, .answer-button.correct-reveal {
+      border-color: var(--correct);
+      background: rgba(85, 242, 165, 0.16);
+      box-shadow: 0 0 25px rgba(85, 242, 165, 0.2);
+      animation: correctPulse 650ms ease;
+    }
+    .answer-button.correct .answer-letter, .answer-button.correct-reveal .answer-letter { background: var(--correct); }
+    .answer-button.wrong { border-color: var(--danger); background: rgba(255, 92, 122, 0.15); animation: wrongShake 380ms ease; }
+    .answer-button.wrong .answer-letter { background: var(--danger); }
+
+    .answer-feedback { min-height: 30px; margin: 18px 0 0; text-align: center; font-size: 1.05rem; font-weight: 850; }
+    .answer-feedback.correct { color: var(--correct); }
+    .answer-feedback.wrong { color: #ff9aac; }
+
+    .progress-wrap { margin-top: 18px; color: var(--muted); font-size: 0.82rem; }
+    .progress-wrap progress { display: block; width: 100%; height: 9px; margin-top: 7px; accent-color: var(--cyan); }
+
+    .empty-state { padding: 24px 10px; text-align: center; }
+    .empty-state h2 { margin-top: 0; font-size: 1.8rem; }
+    .empty-state p { max-width: 560px; margin: 0 auto 20px; color: var(--muted); line-height: 1.6; }
+    .empty-state .secondary-button { min-width: 180px; }
+
+    .winner-screen { position: relative; text-align: center; }
+    .winner-card { position: relative; z-index: 2; width: min(760px, 100%); margin: 20px auto; padding: clamp(24px, 5vw, 44px); }
+    .winner-avatars { min-height: 110px; font-size: clamp(4.5rem, 12vw, 7rem); line-height: 1; animation: winnerBounce 1.2s ease infinite alternate; }
+    .winner-title { margin: 18px 0 8px; font-size: clamp(2rem, 6vw, 3.8rem); line-height: 1.1; overflow-wrap: anywhere; }
+    .tie-message { color: var(--muted); overflow-wrap: anywhere; }
+    .final-scores { display: grid; gap: 9px; margin: 26px 0 4px; text-align: left; }
+    .final-scores h2 { text-align: center; }
+
+    .final-row {
+      display: grid;
+      grid-template-columns: auto auto minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 11px;
+      padding: 11px 14px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.05);
+    }
+    .final-rank { color: var(--muted); font-weight: 900; }
+    .final-avatar { font-size: 1.7rem; }
+    .final-name { font-weight: 800; overflow-wrap: anywhere; }
+    .final-score { color: var(--cyan); font-weight: 950; white-space: nowrap; }
+    .winner-card .primary-button { width: min(320px, 100%); }
+    #confetti-canvas { position: fixed; z-index: 1; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+    .modal-backdrop {
+      position: fixed;
+      z-index: 100;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      background: rgba(5, 4, 18, 0.78);
+      backdrop-filter: blur(10px);
+    }
+
+    .modal-card { width: min(480px, 100%); padding: 30px; text-align: center; }
+    .modal-avatar { font-size: 4.5rem; animation: avatarPop 400ms ease; }
+    .modal-card h2 { margin: 12px 0; font-size: 1.8rem; }
+    .modal-card p { color: var(--muted); line-height: 1.55; overflow-wrap: anywhere; }
+    .modal-actions { display: grid; gap: 10px; margin-top: 22px; }
+    .modal-actions .primary-button { margin-top: 0; }
+    .modal-open { overflow: hidden; }
+
+    @keyframes screenIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes titleShift { to { background-position: 300% center; } }
+    @keyframes starDrift { to { background-position: 96px 96px, -96px 170px; } }
+    @keyframes avatarPop { 50% { transform: scale(1.18) rotate(-5deg); } }
+    @keyframes correctPulse { 50% { transform: scale(1.025); box-shadow: 0 0 34px rgba(85, 242, 165, 0.42); } }
+    @keyframes wrongShake { 25% { transform: translateX(-7px); } 50% { transform: translateX(7px); } 75% { transform: translateX(-4px); } }
+    @keyframes winnerBounce { to { transform: translateY(-10px) rotate(3deg); } }
+
+    @media (max-width: 640px) {
+      .app { padding-inline: 12px; }
+      .global-controls { justify-content: stretch; flex-wrap: wrap; }
+      .control-group { flex: 1 1 230px; justify-content: space-between; }
+      .sound-button { flex: 1 1 130px; }
+      .participant-row { grid-template-columns: auto auto minmax(0, 1fr) auto; }
+      .participant-name { grid-column: 1 / -1; grid-row: 2; }
+      .avatar-options { grid-template-columns: repeat(4, 48px); }
+      .answer-grid { grid-template-columns: 1fr; }
+      .game-header { align-items: flex-start; }
+      .score-name { max-width: 105px; }
+      .score-unit { display: none; }
+      .topic-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .topic-button { grid-template-columns: 1fr; min-height: 120px; text-align: center; justify-items: center; }
+      .topic-icon { grid-row: auto; }
+    }
+
+    @media (max-width: 390px) {
+      .topic-grid { grid-template-columns: 1fr; }
+      .topic-button { min-height: 88px; grid-template-columns: auto 1fr; text-align: left; justify-items: start; }
+      .topic-icon { grid-row: 1 / 3; }
+      .control-group label { display: none; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: 0.01ms !important; }
+      body::before { animation: none; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app" class="app">
+    <header class="global-controls" aria-label="Game settings">
+      <div class="control-group">
+        <label for="language-select" data-i18n="language">Language</label>
+        <select id="language-select">
+          <option value="en">English</option>
+          <option value="sv">Svenska</option>
+          <option value="es">Español</option>
+          <option value="de">Deutsch</option>
+          <option value="fr">Français</option>
+        </select>
+      </div>
+      <button id="sound-button" class="sound-button" type="button" aria-pressed="true">
+        <span id="sound-icon" aria-hidden="true">🔊</span>
+        <span id="sound-label">Sound on</span>
+      </button>
+    </header>
+
+    <main>
+      <section id="setup-screen" class="screen active" aria-labelledby="setup-title">
+        <form id="setup-form" class="setup-card glass">
+          <div class="hero">
+            <h1 id="setup-title" class="game-title" tabindex="-1">Know-It-All</h1>
+            <p class="tagline" data-i18n="tagline">Big brains. Bright lights. One winner.</p>
+          </div>
+
+          <div class="setup-section">
+            <h2 data-i18n="playersLabel">Players or teams</h2>
+            <div class="field-row">
+              <label for="player-count" data-i18n="playerCount">Number of players</label>
+              <select id="player-count">
+                <option value="2">2</option>
+                <option value="3">3</option>
+                <option value="4">4</option>
+                <option value="5">5</option>
+                <option value="6">6</option>
+              </select>
+            </div>
+            <div id="participant-list" class="participant-list"></div>
+          </div>
+
+          <div class="field-row">
+            <label for="target-score" data-i18n="targetScore">Winning score</label>
+            <input id="target-score" type="number" min="3" max="15" step="1" value="5" inputmode="numeric">
+          </div>
+
+          <div class="field-row check-row">
+            <label class="check-label" for="pass-enabled">
+              <input id="pass-enabled" type="checkbox" checked>
+              <span>
+                <span data-i18n="passAndPlay">Pass-and-play confirmation</span>
+                <span class="field-hint" data-i18n="passAndPlayHint">Show a ready screen between turns</span>
+              </span>
+            </label>
+          </div>
+
+          <button class="primary-button" type="submit" data-i18n="startGame">Start game</button>
+        </form>
+      </section>
+
+      <section id="game-screen" class="screen" aria-label="Game" aria-hidden="true">
+        <header class="game-header">
+          <div class="game-title small">Know-It-All</div>
+          <button id="end-game-button" class="end-button" type="button" data-i18n="endGame">End game</button>
+        </header>
+        <h2 class="sr-only" data-i18n="scoreboard">Scoreboard</h2>
+        <div id="scoreboard" class="scoreboard"></div>
+        <div class="game-panel glass">
+          <div id="topic-panel"></div>
+          <div id="question-panel" hidden>
+            <div class="question-meta">
+              <span id="question-label" data-i18n="question">Question</span>
+              <span id="question-topic" class="topic-badge"></span>
+            </div>
+            <h2 id="question-text" class="question-text" tabindex="-1"></h2>
+            <div id="answer-grid" class="answer-grid"></div>
+            <p id="answer-feedback" class="answer-feedback" aria-live="polite"></p>
+          </div>
+        </div>
+        <div class="progress-wrap">
+          <span id="progress-label"></span>
+          <progress id="game-progress" max="48" value="0" aria-labelledby="progress-label"></progress>
+        </div>
+      </section>
+
+      <section id="winner-screen" class="screen winner-screen" aria-labelledby="winner-title" aria-hidden="true">
+        <canvas id="confetti-canvas" aria-hidden="true"></canvas>
+        <div class="winner-card glass">
+          <div id="winner-avatars" class="winner-avatars" aria-hidden="true"></div>
+          <h1 id="winner-title" class="winner-title" tabindex="-1"></h1>
+          <p id="tie-message" class="tie-message" hidden></p>
+          <div id="final-scores" class="final-scores"></div>
+          <button id="play-again-button" class="primary-button" type="button" data-i18n="playAgain">Play again</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="pass-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="pass-title" hidden>
+    <div class="modal-card glass">
+      <div id="pass-avatar" class="modal-avatar" aria-hidden="true"></div>
+      <h2 id="pass-title" data-i18n="passTitle">Pass the device</h2>
+      <p id="pass-message"></p>
+      <div class="modal-actions">
+        <button id="ready-button" class="primary-button" type="button" data-i18n="ready">I'm ready</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="resume-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="resume-title" hidden>
+    <div class="modal-card glass">
+      <div id="resume-avatar" class="modal-avatar" aria-hidden="true"></div>
+      <h2 id="resume-title" data-i18n="resumeTitle">Resume game?</h2>
+      <p id="resume-message"></p>
+      <div class="modal-actions">
+        <button id="resume-button" class="primary-button" type="button" data-i18n="resume">Resume</button>
+        <button id="discard-button" class="secondary-button" type="button" data-i18n="startNew">Start new game</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    "use strict";
+
+    const QUESTIONS = {
+      Science: [
+        { id: "sci-01", q: "What planet is known as the Red Planet?", answers: ["Venus", "Mars", "Jupiter", "Mercury"], correct: 1 },
+        { id: "sci-02", q: "Which molecule is made of two hydrogen atoms and one oxygen atom?", answers: ["Carbon dioxide", "Methane", "Water", "Ammonia"], correct: 2 },
+        { id: "sci-03", q: "What force keeps the planets in orbit around the Sun?", answers: ["Magnetism", "Friction", "Electricity", "Gravity"], correct: 3 },
+        { id: "sci-04", q: "Which gas do plants absorb during photosynthesis?", answers: ["Oxygen", "Nitrogen", "Carbon dioxide", "Hydrogen"], correct: 2 },
+        { id: "sci-05", q: "What is the center of an atom called?", answers: ["Nucleus", "Electron", "Cell", "Photon"], correct: 0 },
+        { id: "sci-06", q: "Which planet is famous for its prominent ring system?", answers: ["Jupiter", "Neptune", "Saturn", "Mercury"], correct: 2 },
+        { id: "sci-07", q: "Which part of a cell contains most of its genetic material?", answers: ["Ribosome", "Nucleus", "Cell wall", "Cytoplasm"], correct: 1 },
+        { id: "sci-08", q: "At sea level, at what temperature does water boil in Celsius?", answers: ["50°C", "75°C", "150°C", "100°C"], correct: 3 }
+      ],
+      History: [
+        { id: "his-01", q: "Who was the first President of the United States?", answers: ["George Washington", "Abraham Lincoln", "Thomas Jefferson", "John Adams"], correct: 0 },
+        { id: "his-02", q: "In which year did the Berlin Wall fall?", answers: ["1987", "1991", "1989", "1993"], correct: 2 },
+        { id: "his-03", q: "Which ancient civilization built Machu Picchu?", answers: ["Maya", "Aztec", "Olmec", "Inca"], correct: 3 },
+        { id: "his-04", q: "Which ship carried the Pilgrims to North America in 1620?", answers: ["Santa Maria", "Mayflower", "Endeavour", "Beagle"], correct: 1 },
+        { id: "his-05", q: "In which country did the Renaissance begin?", answers: ["France", "Greece", "Italy", "Egypt"], correct: 2 },
+        { id: "his-06", q: "Who was known as the Maid of Orléans?", answers: ["Cleopatra", "Joan of Arc", "Boudica", "Marie Curie"], correct: 1 },
+        { id: "his-07", q: "Julius Caesar was a general and statesman of which civilization?", answers: ["Ancient Egypt", "Ancient Greece", "Babylon", "Ancient Rome"], correct: 3 },
+        { id: "his-08", q: "In which country did the Industrial Revolution begin?", answers: ["Britain", "Germany", "United States", "Japan"], correct: 0 }
+      ],
+      Movies: [
+        { id: "mov-01", q: "Who directed the film Jaws?", answers: ["George Lucas", "James Cameron", "Steven Spielberg", "Ridley Scott"], correct: 2 },
+        { id: "mov-02", q: "Which film series made 'May the Force be with you' famous?", answers: ["Star Wars", "Star Trek", "Dune", "Alien"], correct: 0 },
+        { id: "mov-03", q: "What is the name of the toy cowboy in Toy Story?", answers: ["Buzz", "Woody", "Rex", "Slinky"], correct: 1 },
+        { id: "mov-04", q: "In The Lion King, what is Simba's father called?", answers: ["Scar", "Rafiki", "Mufasa", "Zazu"], correct: 2 },
+        { id: "mov-05", q: "What is Indiana Jones's profession?", answers: ["Archaeologist", "Astronaut", "Detective", "Chef"], correct: 0 },
+        { id: "mov-06", q: "Who plays Jack Dawson in Titanic?", answers: ["Brad Pitt", "Tom Cruise", "Matt Damon", "Leonardo DiCaprio"], correct: 3 },
+        { id: "mov-07", q: "Which studio created the film Spirited Away?", answers: ["Pixar", "Studio Ghibli", "DreamWorks", "Aardman"], correct: 1 },
+        { id: "mov-08", q: "In The Matrix, which pill does Neo take?", answers: ["Blue", "Green", "Red", "Yellow"], correct: 2 }
+      ],
+      Music: [
+        { id: "mus-01", q: "How many keys does a standard piano have?", answers: ["64", "76", "88", "104"], correct: 2 },
+        { id: "mus-02", q: "Which band recorded the album Abbey Road?", answers: ["The Beatles", "The Rolling Stones", "Pink Floyd", "The Who"], correct: 0 },
+        { id: "mus-03", q: "Who is known as the King of Pop?", answers: ["Elvis Presley", "Prince", "Michael Jackson", "Freddie Mercury"], correct: 2 },
+        { id: "mus-04", q: "How many lines does a standard musical staff have?", answers: ["Three", "Six", "Seven", "Five"], correct: 3 },
+        { id: "mus-05", q: "Which singer performed 'Like a Prayer'?", answers: ["Cyndi Lauper", "Madonna", "Whitney Houston", "Tina Turner"], correct: 1 },
+        { id: "mus-06", q: "What does 'forte' mean in music?", answers: ["Loud", "Slow", "Soft", "Fast"], correct: 0 },
+        { id: "mus-07", q: "Which instrument uses valves and is played by buzzing your lips?", answers: ["Flute", "Violin", "Trumpet", "Oboe"], correct: 2 },
+        { id: "mus-08", q: "How many musicians are in a string quartet?", answers: ["Four", "Three", "Five", "Six"], correct: 0 }
+      ],
+      Sports: [
+        { id: "spo-01", q: "How many players from one soccer team are on the field at the start of a match?", answers: ["Ten", "Eleven", "Nine", "Twelve"], correct: 1 },
+        { id: "spo-02", q: "In basketball, how many points is a free throw worth?", answers: ["One", "Two", "Three", "Four"], correct: 0 },
+        { id: "spo-03", q: "Which country won the first FIFA World Cup in 1930?", answers: ["Brazil", "Italy", "Uruguay", "Argentina"], correct: 2 },
+        { id: "spo-04", q: "In tennis, what follows deuce when a player wins the next point?", answers: ["Match point", "Advantage", "Break point", "Let"], correct: 1 },
+        { id: "spo-05", q: "How often are the Summer Olympic Games normally held?", answers: ["Every two years", "Every three years", "Every five years", "Every four years"], correct: 3 },
+        { id: "spo-06", q: "Which sport uses a shuttlecock?", answers: ["Badminton", "Squash", "Table tennis", "Volleyball"], correct: 0 },
+        { id: "spo-07", q: "In baseball, how many strikes normally make a strikeout?", answers: ["Two", "Four", "Three", "Five"], correct: 2 },
+        { id: "spo-08", q: "What is the maximum break in a standard frame of snooker?", answers: ["100", "147", "155", "180"], correct: 1 }
+      ],
+      Geography: [
+        { id: "geo-01", q: "What is the capital of Japan?", answers: ["Tokyo", "Kyoto", "Osaka", "Seoul"], correct: 0 },
+        { id: "geo-02", q: "Which is the largest ocean on Earth?", answers: ["Atlantic", "Indian", "Pacific", "Arctic"], correct: 2 },
+        { id: "geo-03", q: "Which river flows through Egypt?", answers: ["Amazon", "Nile", "Danube", "Ganges"], correct: 1 },
+        { id: "geo-04", q: "What is the smallest country in the world by area?", answers: ["Monaco", "Malta", "San Marino", "Vatican City"], correct: 3 },
+        { id: "geo-05", q: "Which desert covers much of northern Africa?", answers: ["Sahara", "Gobi", "Kalahari", "Mojave"], correct: 0 },
+        { id: "geo-06", q: "Which mountain is the highest above sea level?", answers: ["K2", "Kilimanjaro", "Mount Everest", "Mont Blanc"], correct: 2 },
+        { id: "geo-07", q: "Which country is home to the city of Marrakesh?", answers: ["Algeria", "Morocco", "Tunisia", "Egypt"], correct: 1 },
+        { id: "geo-08", q: "On which continent is Brazil?", answers: ["South America", "Africa", "Asia", "North America"], correct: 0 }
+      ]
+    };
+
+    const TOPIC_META = {
+      Science: { icon: "🔬", key: "topic_Science" },
+      History: { icon: "🏛️", key: "topic_History" },
+      Movies: { icon: "🎬", key: "topic_Movies" },
+      Music: { icon: "🎵", key: "topic_Music" },
+      Sports: { icon: "🏆", key: "topic_Sports" },
+      Geography: { icon: "🌍", key: "topic_Geography" }
+    };
+
+    const AVATARS = ["🦊", "🐼", "🦁", "🐸", "🐙", "🦄", "🤖", "👽", "🐝", "🦖", "👾", "🎃"];
+    const COLORS = ["#00f5ff", "#ff00e5", "#b6ff00", "#ffb800", "#8b5cff", "#ff6b6b"];
+    const ALL_QUESTIONS = Object.values(QUESTIONS).flat();
+    const QUESTION_IDS = new Set(ALL_QUESTIONS.map(question => question.id));
+    const STORAGE_SAVE = "know-it-all:save:v1";
+    const STORAGE_PREFS = "know-it-all:prefs:v1";
+
+    const I18N = {
+      en: {
+        tagline: "Big brains. Bright lights. One winner.", language: "Language", soundOn: "Sound on", soundOff: "Sound off",
+        playersLabel: "Players or teams", playerCount: "Number of players", playerTeamName: "Player or team name",
+        playerDefault: "Player {n}", avatarPickerLabel: "Choose an avatar for {name}", avatarOption: "Avatar {n}",
+        randomizeAvatar: "Randomize avatar and color for {name}", targetScore: "Winning score", startGame: "Start game",
+        passAndPlay: "Pass-and-play confirmation", passAndPlayHint: "Show a ready screen between turns",
+        endGame: "End game", endGameConfirm: "End the game and show the final scores?", scoreboard: "Scoreboard",
+        chooseTopic: "{name}, choose a topic", remaining: "{n} left", questionsAsked: "{used}/{total} asked",
+        question: "Question", correct: "Correct!", wrong: "Not quite!", correctAnswer: "Correct answer: {answer}",
+        noTopicsTitle: "No questions left!", noTopicsMessage: "Every question has been asked. End the game to see the final scores.",
+        passTitle: "Pass the device", passMessage: "Pass to {name}", ready: "I'm ready",
+        winnerTitle: "🏆 {name} wins!", tieTitle: "🏆 It's a tie!", tieMessage: "Winners: {names}",
+        finalScores: "Final scores", playAgain: "Play again", pointsShort: "pts", scoreFor: "{name}: {score} points",
+        resumeTitle: "Resume game?", resumeMessage: "Continue with {name}?", resume: "Resume", startNew: "Start new game",
+        topic_Science: "Science", topic_History: "History", topic_Movies: "Movies", topic_Music: "Music", topic_Sports: "Sports", topic_Geography: "Geography"
+      },
+      sv: {
+        tagline: "Stora hjärnor. Starka ljus. En vinnare.", language: "Språk", soundOn: "Ljud på", soundOff: "Ljud av",
+        playersLabel: "Spelare eller lag", playerCount: "Antal spelare", playerTeamName: "Namn på spelare eller lag",
+        playerDefault: "Spelare {n}", avatarPickerLabel: "Välj en avatar för {name}", avatarOption: "Avatar {n}",
+        randomizeAvatar: "Slumpa avatar och färg för {name}", targetScore: "Vinnande poäng", startGame: "Starta spelet",
+        passAndPlay: "Bekräfta vid enhetsbyte", passAndPlayHint: "Visa en klar-skärm mellan turerna",
+        endGame: "Avsluta spel", endGameConfirm: "Vill du avsluta spelet och visa slutresultaten?", scoreboard: "Poängställning",
+        chooseTopic: "{name}, välj ett ämne", remaining: "{n} kvar", questionsAsked: "{used}/{total} ställda",
+        question: "Fråga", correct: "Rätt!", wrong: "Inte riktigt!", correctAnswer: "Rätt svar: {answer}",
+        noTopicsTitle: "Inga frågor kvar!", noTopicsMessage: "Alla frågor har ställts. Avsluta spelet för att se slutresultaten.",
+        passTitle: "Skicka vidare enheten", passMessage: "Skicka till {name}", ready: "Jag är redo",
+        winnerTitle: "🏆 {name} vinner!", tieTitle: "🏆 Oavgjort!", tieMessage: "Vinnare: {names}",
+        finalScores: "Slutresultat", playAgain: "Spela igen", pointsShort: "poäng", scoreFor: "{name}: {score} poäng",
+        resumeTitle: "Fortsätt spelet?", resumeMessage: "Fortsätt med {name}?", resume: "Fortsätt", startNew: "Starta nytt spel",
+        topic_Science: "Vetenskap", topic_History: "Historia", topic_Movies: "Filmer", topic_Music: "Musik", topic_Sports: "Sporter", topic_Geography: "Geografi"
+      },
+      es: {
+        tagline: "Grandes cerebros. Luces brillantes. Un ganador.", language: "Idioma", soundOn: "Sonido activado", soundOff: "Sonido desactivado",
+        playersLabel: "Jugadores o equipos", playerCount: "Número de jugadores", playerTeamName: "Nombre del jugador o equipo",
+        playerDefault: "Jugador {n}", avatarPickerLabel: "Elige un avatar para {name}", avatarOption: "Avatar {n}",
+        randomizeAvatar: "Aleatorizar avatar y color para {name}", targetScore: "Puntuación para ganar", startGame: "Iniciar partida",
+        passAndPlay: "Confirmar al pasar el dispositivo", passAndPlayHint: "Mostrar una pantalla de confirmación entre turnos",
+        endGame: "Terminar juego", endGameConfirm: "¿Terminar el juego y ver las puntuaciones finales?", scoreboard: "Marcador",
+        chooseTopic: "{name}, elige un tema", remaining: "{n} restantes", questionsAsked: "{used}/{total} formuladas",
+        question: "Pregunta", correct: "¡Correcto!", wrong: "¡Casi!", correctAnswer: "Respuesta correcta: {answer}",
+        noTopicsTitle: "¡No quedan preguntas!", noTopicsMessage: "Ya se han hecho todas las preguntas. Termina el juego para ver las puntuaciones finales.",
+        passTitle: "Pasa el dispositivo", passMessage: "Pásaselo a {name}", ready: "¡Vamos!",
+        winnerTitle: "🏆 ¡{name} gana!", tieTitle: "🏆 ¡Empate!", tieMessage: "Ganadores: {names}",
+        finalScores: "Puntuaciones finales", playAgain: "Jugar de nuevo", pointsShort: "pts", scoreFor: "{name}: {score} puntos",
+        resumeTitle: "¿Continuar la partida?", resumeMessage: "¿Continuar con {name}?", resume: "Continuar", startNew: "Empezar una partida nueva",
+        topic_Science: "Ciencia", topic_History: "Historia", topic_Movies: "Películas", topic_Music: "Música", topic_Sports: "Deportes", topic_Geography: "Geografía"
+      },
+      de: {
+        tagline: "Große Köpfe. Helles Licht. Ein Gewinner.", language: "Sprache", soundOn: "Ton an", soundOff: "Ton aus",
+        playersLabel: "Spieler oder Teams", playerCount: "Anzahl der Spieler", playerTeamName: "Spieler- oder Teamname",
+        playerDefault: "Spieler {n}", avatarPickerLabel: "Wähle einen Avatar für {name}", avatarOption: "Avatar {n}",
+        randomizeAvatar: "Avatar und Farbe für {name} zufällig wählen", targetScore: "Punkte zum Gewinnen", startGame: "Spiel starten",
+        passAndPlay: "Bestätigung beim Weitergeben", passAndPlayHint: "Zeigt einen Bestätigungsbildschirm zwischen den Zügen",
+        endGame: "Spiel beenden", endGameConfirm: "Spiel beenden und die Endergebnisse anzeigen?", scoreboard: "Punktestand",
+        chooseTopic: "{name}, wähle ein Thema", remaining: "{n} übrig", questionsAsked: "{used}/{total} gestellt",
+        question: "Frage", correct: "Richtig!", wrong: "Nicht ganz!", correctAnswer: "Richtige Antwort: {answer}",
+        noTopicsTitle: "Keine Fragen mehr!", noTopicsMessage: "Alle Fragen wurden gestellt. Beende das Spiel, um die Endergebnisse zu sehen.",
+        passTitle: "Gerät weitergeben", passMessage: "Gib das Gerät an {name}", ready: "Weiter geht’s",
+        winnerTitle: "🏆 {name} gewinnt!", tieTitle: "🏆 Unentschieden!", tieMessage: "Gewinner: {names}",
+        finalScores: "Endergebnisse", playAgain: "Erneut spielen", pointsShort: "Pkte.", scoreFor: "{name}: {score} Punkte",
+        resumeTitle: "Spiel fortsetzen?", resumeMessage: "Mit {name} fortfahren?", resume: "Fortsetzen", startNew: "Neues Spiel starten",
+        topic_Science: "Wissenschaft", topic_History: "Geschichte", topic_Movies: "Filme", topic_Music: "Musik", topic_Sports: "Sport", topic_Geography: "Geografie"
+      },
+      fr: {
+        tagline: "Grands cerveaux. Belles lumières. Un seul gagnant.", language: "Langue", soundOn: "Son activé", soundOff: "Son coupé",
+        playersLabel: "Joueurs ou équipes", playerCount: "Nombre de joueurs", playerTeamName: "Nom du joueur ou de l’équipe",
+        playerDefault: "Joueur {n}", avatarPickerLabel: "Choisis un avatar pour {name}", avatarOption: "Avatar n° {n}",
+        randomizeAvatar: "Avatar et couleur aléatoires pour {name}", targetScore: "Score pour gagner", startGame: "Commencer la partie",
+        passAndPlay: "Confirmation à chaque passage", passAndPlayHint: "Affiche un écran de confirmation entre les tours",
+        endGame: "Terminer la partie", endGameConfirm: "Terminer la partie et afficher les scores finaux ?", scoreboard: "Tableau des scores",
+        chooseTopic: "{name}, choisis un thème", remaining: "{n} restantes", questionsAsked: "{used}/{total} posées",
+        question: "Question", correct: "Correct !", wrong: "Pas tout à fait !", correctAnswer: "Bonne réponse : {answer}",
+        noTopicsTitle: "Plus de questions !", noTopicsMessage: "Toutes les questions ont été posées. Terminez la partie pour voir les scores finaux.",
+        passTitle: "Passez l’appareil", passMessage: "Passez-le à {name}", ready: "C’est parti !",
+        winnerTitle: "🏆 {name} gagne !", tieTitle: "🏆 Égalité !", tieMessage: "Gagnants : {names}",
+        finalScores: "Scores finaux", playAgain: "Rejouer", pointsShort: "pts", scoreFor: "{name} : {score} points",
+        resumeTitle: "Reprendre la partie ?", resumeMessage: "Continuer avec {name} ?", resume: "Reprendre", startNew: "Nouvelle partie",
+        topic_Science: "Sciences", topic_History: "Histoire", topic_Movies: "Films", topic_Music: "Musique", topic_Sports: "Sports", topic_Geography: "Géographie"
+      }
+    };
+
+    const $ = selector => document.querySelector(selector);
+    const screens = {
+      setup: $("#setup-screen"),
+      game: $("#game-screen"),
+      winner: $("#winner-screen")
+    };
+    const app = $("#app");
+    const setupForm = $("#setup-form");
+    const participantList = $("#participant-list");
+    const playerCountSelect = $("#player-count");
+    const targetScoreInput = $("#target-score");
+    const passEnabledInput = $("#pass-enabled");
+    const languageSelect = $("#language-select");
+    const soundButton = $("#sound-button");
+    const topicPanel = $("#topic-panel");
+    const questionPanel = $("#question-panel");
+    const answerGrid = $("#answer-grid");
+    const answerFeedback = $("#answer-feedback");
+    const passModal = $("#pass-modal");
+    const resumeModal = $("#resume-modal");
+    const confettiCanvas = $("#confetti-canvas");
+
+    function loadPrefs() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_PREFS) || "null");
+        return {
+          language: saved && I18N[saved.language] ? saved.language : null,
+          soundEnabled: !saved || typeof saved.soundEnabled !== "boolean" ? true : saved.soundEnabled,
+          passEnabled: !saved || typeof saved.passEnabled !== "boolean" ? true : saved.passEnabled
+        };
+      } catch {
+        return { language: null, soundEnabled: true, passEnabled: true };
+      }
+    }
+
+    const prefs = loadPrefs();
+
+    function detectLanguage() {
+      const locales = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || "en"];
+      for (const locale of locales) {
+        const base = String(locale).toLowerCase().split("-")[0];
+        if (I18N[base]) return base;
+      }
+      return "en";
+    }
+
+    function freshState() {
+      return {
+        phase: "setup",
+        players: [],
+        currentPlayerIndex: 0,
+        targetScore: 5,
+        selectedTopic: null,
+        currentQuestion: null,
+        usedQuestions: new Set(),
+        soundEnabled: prefs.soundEnabled,
+        language: prefs.language || detectLanguage(),
+        passEnabled: prefs.passEnabled,
+        passPending: false,
+        selectedAnswerIndex: null,
+        winnerIndexes: [],
+        liveEnabled: false
+      };
+    }
+
+    let state = freshState();
+    let setupDrafts = [];
+    let playerCount = 2;
+    let resolutionTimer = null;
+    let activeModal = null;
+    let lastFocused = null;
+    let pendingSave = null;
+
+    function t(key, params = {}) {
+      const template = I18N[state.language]?.[key] ?? I18N.en[key] ?? key;
+      return String(template).replace(/\{(\w+)\}/g, (match, name) => params[name] ?? match);
+    }
+
+    function savePrefs() {
+      prefs.language = state.language;
+      prefs.soundEnabled = state.soundEnabled;
+      prefs.passEnabled = state.passEnabled;
+      try { localStorage.setItem(STORAGE_PREFS, JSON.stringify(prefs)); } catch { /* Storage is optional. */ }
+    }
+
+    function makeNode(tag, className, text) {
+      const element = document.createElement(tag);
+      if (className) element.className = className;
+      if (text !== undefined) element.textContent = text;
+      return element;
+    }
+
+    function randomItem(items) { return items[Math.floor(Math.random() * items.length)]; }
+    function shuffle(items) {
+      const result = [...items];
+      for (let i = result.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [result[i], result[j]] = [result[j], result[i]];
+      }
+      return result;
+    }
+
+    function createDefaultDrafts() {
+      const avatars = shuffle(AVATARS).slice(0, 6);
+      const colors = shuffle(COLORS);
+      return avatars.map((avatar, index) => ({
+        name: "", touched: false, avatar, color: colors[index]
+      }));
+    }
+
+    function draftName(draft, index) {
+      const entered = draft.touched ? draft.name.trim() : "";
+      return entered || t("playerDefault", { n: index + 1 });
+    }
+
+    function isLocalizedDefaultName(name, index) {
+      if (!Number.isInteger(index) || index < 0) return false;
+      return Object.values(I18N).some(dictionary =>
+        dictionary.playerDefault.replace("{n}", String(index + 1)) === name
+      );
+    }
+
+    function playerDisplayName(player, index) {
+      const isDefault = typeof player.nameIsDefault === "boolean"
+        ? player.nameIsDefault
+        : isLocalizedDefaultName(player.name, index);
+      return isDefault ? t("playerDefault", { n: index + 1 }) : player.name;
+    }
+
+    setupDrafts = createDefaultDrafts();
+
+    const AudioEngine = {
+      ctx: null,
+      applauseTimers: [],
+      applauseSources: new Set(),
+      ensure() {
+        try {
+          if (!this.ctx) {
+            const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+            if (!AudioContextClass) return null;
+            this.ctx = new AudioContextClass();
+          }
+          if (this.ctx.state === "suspended") this.ctx.resume().catch(() => {});
+          return this.ctx;
+        } catch { return null; }
+      },
+      tone({ freq, type = "sine", duration = 0.1, gain = 0.1, slideTo = null, delay = 0 }) {
+        if (!state.soundEnabled) return;
+        const play = () => {
+          if (!state.soundEnabled) return;
+          const ctx = this.ensure();
+          if (!ctx) return;
+          try {
+            const start = ctx.currentTime;
+            const oscillator = ctx.createOscillator();
+            const volume = ctx.createGain();
+            oscillator.type = type;
+            oscillator.frequency.setValueAtTime(freq, start);
+            if (slideTo) oscillator.frequency.exponentialRampToValueAtTime(slideTo, start + duration);
+            volume.gain.setValueAtTime(gain, start);
+            volume.gain.exponentialRampToValueAtTime(0.001, start + duration);
+            oscillator.connect(volume).connect(ctx.destination);
+            oscillator.start(start);
+            oscillator.stop(start + duration + 0.02);
+          } catch { /* Audio must never block play. */ }
+        };
+        if (delay) setTimeout(play, delay); else play();
+      },
+      hover() { if (this.ctx && state.soundEnabled) this.tone({ freq: 900, duration: 0.03, gain: 0.025 }); },
+      click() { this.tone({ freq: 600, type: "square", duration: 0.07, gain: 0.045, slideTo: 300 }); },
+      avatar() {
+        this.tone({ freq: 480, duration: 0.09, gain: 0.07, slideTo: 760 });
+        this.tone({ freq: 920, duration: 0.07, gain: 0.045, delay: 70 });
+      },
+      correct() { [523, 659, 784].forEach((freq, index) => this.tone({ freq, duration: 0.16, delay: index * 95 })); },
+      wrong() { this.tone({ freq: 300, type: "sawtooth", duration: 0.4, gain: 0.07, slideTo: 150 }); },
+      whoosh() {
+        if (!state.soundEnabled) return;
+        const ctx = this.ensure();
+        if (!ctx) return;
+        try {
+          const length = Math.floor(ctx.sampleRate * 0.24);
+          const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < length; i++) data[i] = Math.random() * 2 - 1;
+          const source = ctx.createBufferSource();
+          const filter = ctx.createBiquadFilter();
+          const volume = ctx.createGain();
+          source.buffer = buffer;
+          filter.type = "bandpass";
+          filter.frequency.setValueAtTime(350, ctx.currentTime);
+          filter.frequency.exponentialRampToValueAtTime(1800, ctx.currentTime + 0.22);
+          volume.gain.setValueAtTime(0.08, ctx.currentTime);
+          volume.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.24);
+          source.connect(filter).connect(volume).connect(ctx.destination);
+          source.start();
+        } catch { /* Audio must never block play. */ }
+      },
+      powerUp() { this.tone({ freq: 200, type: "sawtooth", duration: 0.3, gain: 0.06, slideTo: 1200 }); },
+      win() { [523, 659, 784, 1047, 1319].forEach((freq, index) => this.tone({ freq, duration: 0.24, gain: 0.09, delay: index * 120 })); },
+      clap() {
+        if (!state.soundEnabled) return;
+        const ctx = this.ensure();
+        if (!ctx) return;
+        try {
+          const duration = 0.025 + Math.random() * 0.035;
+          const length = Math.max(1, Math.floor(ctx.sampleRate * duration));
+          const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < length; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, 2);
+          }
+          const source = ctx.createBufferSource();
+          const filter = ctx.createBiquadFilter();
+          const volume = ctx.createGain();
+          const start = ctx.currentTime;
+          source.buffer = buffer;
+          filter.type = "bandpass";
+          filter.frequency.value = 900 + Math.random() * 2200;
+          if (filter.Q) filter.Q.value = 0.7 + Math.random() * 1.5;
+          volume.gain.setValueAtTime(0.025 + Math.random() * 0.035, start);
+          volume.gain.exponentialRampToValueAtTime(0.001, start + duration);
+          source.connect(filter).connect(volume);
+          let output = volume;
+          if (ctx.createStereoPanner) {
+            const panner = ctx.createStereoPanner();
+            panner.pan.value = Math.random() * 1.6 - 0.8;
+            volume.connect(panner);
+            output = panner;
+          }
+          output.connect(ctx.destination);
+          this.applauseSources.add(source);
+          source.onended = () => this.applauseSources.delete(source);
+          source.start(start);
+          source.stop(start + duration + 0.01);
+        } catch { /* Audio must never block play. */ }
+      },
+      applause() {
+        this.stopApplause();
+        if (!state.soundEnabled) return;
+        const ctx = this.ensure();
+        if (!ctx) return;
+        try {
+          // A shaped noise bed gives the applause a crowd-like swell.
+          const duration = 2.8;
+          const length = Math.floor(ctx.sampleRate * duration);
+          const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < length; i++) {
+            const fadeIn = Math.min(1, i / (ctx.sampleRate * 0.18));
+            const fadeOut = Math.min(1, (length - i) / (ctx.sampleRate * 0.7));
+            data[i] = (Math.random() * 2 - 1) * fadeIn * fadeOut * (0.65 + Math.random() * 0.35);
+          }
+          const source = ctx.createBufferSource();
+          const filter = ctx.createBiquadFilter();
+          const volume = ctx.createGain();
+          const start = ctx.currentTime;
+          source.buffer = buffer;
+          filter.type = "bandpass";
+          filter.frequency.value = 1100;
+          if (filter.Q) filter.Q.value = 0.45;
+          volume.gain.setValueAtTime(0.0001, start);
+          volume.gain.exponentialRampToValueAtTime(0.035, start + 0.25);
+          volume.gain.exponentialRampToValueAtTime(0.02, start + 1.4);
+          volume.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+          source.connect(filter).connect(volume).connect(ctx.destination);
+          this.applauseSources.add(source);
+          source.onended = () => this.applauseSources.delete(source);
+          source.start(start);
+          source.stop(start + duration);
+        } catch { /* Audio must never block play. */ }
+
+        // Individually timed, filtered noise bursts sound like scattered claps.
+        for (let i = 0; i < 44; i++) {
+          const timer = setTimeout(() => {
+            this.applauseTimers = this.applauseTimers.filter(id => id !== timer);
+            this.clap();
+          }, Math.random() * 2300);
+          this.applauseTimers.push(timer);
+        }
+      },
+      stopApplause() {
+        this.applauseTimers.forEach(timer => clearTimeout(timer));
+        this.applauseTimers = [];
+        this.applauseSources.forEach(source => {
+          try { source.onended = null; source.stop(); } catch { /* Already stopped. */ }
+        });
+        this.applauseSources.clear();
+      }
+    };
+
+    function renderStaticText() {
+      document.documentElement.lang = state.language;
+      document.querySelectorAll("[data-i18n]").forEach(element => {
+        element.textContent = t(element.dataset.i18n);
+      });
+    }
+
+    function renderGlobalControls() {
+      languageSelect.value = state.language;
+      $("#sound-icon").textContent = state.soundEnabled ? "🔊" : "🔇";
+      $("#sound-label").textContent = t(state.soundEnabled ? "soundOn" : "soundOff");
+      soundButton.setAttribute("aria-pressed", String(state.soundEnabled));
+      soundButton.setAttribute("aria-label", t(state.soundEnabled ? "soundOn" : "soundOff"));
+    }
+
+    function ensureActiveIdentities() {
+      const usedAvatars = new Set();
+      const usedColors = new Set();
+      for (let i = 0; i < playerCount; i++) {
+        const draft = setupDrafts[i];
+        if (usedAvatars.has(draft.avatar)) draft.avatar = AVATARS.find(avatar => !usedAvatars.has(avatar));
+        if (usedColors.has(draft.color)) draft.color = COLORS.find(color => !usedColors.has(color));
+        usedAvatars.add(draft.avatar);
+        usedColors.add(draft.color);
+      }
+    }
+
+    function renderSetup(focus = null) {
+      playerCountSelect.value = String(playerCount);
+      targetScoreInput.value = String(state.targetScore);
+      passEnabledInput.checked = state.passEnabled;
+      participantList.replaceChildren();
+
+      for (let index = 0; index < playerCount; index++) {
+        const draft = setupDrafts[index];
+        const name = draftName(draft, index);
+        const row = makeNode("div", "participant-row");
+        row.style.setProperty("--player-color", draft.color);
+
+        const dot = makeNode("span", "color-dot");
+        dot.style.setProperty("--player-color", draft.color);
+        dot.setAttribute("aria-hidden", "true");
+
+        const details = makeNode("details", "avatar-picker");
+        const summary = makeNode("summary", "avatar-summary", draft.avatar);
+        summary.id = `avatar-summary-${index}`;
+        summary.setAttribute("aria-label", t("avatarPickerLabel", { name }));
+        summary.title = t("avatarPickerLabel", { name });
+        const options = makeNode("div", "avatar-options");
+        options.setAttribute("role", "radiogroup");
+        options.setAttribute("aria-label", t("avatarPickerLabel", { name }));
+
+        AVATARS.forEach((avatar, avatarIndex) => {
+          const label = makeNode("label", "avatar-option");
+          const radio = document.createElement("input");
+          radio.type = "radio";
+          radio.name = `avatar-${index}`;
+          radio.value = avatar;
+          radio.checked = draft.avatar === avatar;
+          radio.setAttribute("aria-label", `${t("avatarOption", { n: avatarIndex + 1 })}: ${avatar}`);
+          radio.addEventListener("change", () => {
+            if (!radio.checked) return;
+            selectAvatar(index, avatar);
+            AudioEngine.avatar();
+          });
+          label.append(radio, makeNode("span", "", avatar));
+          options.append(label);
+        });
+        details.append(summary, options);
+
+        const label = makeNode("label", "sr-only", `${t("playerTeamName")} ${index + 1}`);
+        label.htmlFor = `participant-name-${index}`;
+        const input = makeNode("input", "participant-name");
+        input.id = `participant-name-${index}`;
+        input.type = "text";
+        input.maxLength = 24;
+        input.autocomplete = "off";
+        input.value = draft.touched ? draft.name : t("playerDefault", { n: index + 1 });
+        input.addEventListener("input", () => {
+          draft.name = input.value;
+          draft.touched = true;
+          const currentName = draftName(draft, index);
+          summary.setAttribute("aria-label", t("avatarPickerLabel", { name: currentName }));
+          summary.title = t("avatarPickerLabel", { name: currentName });
+          options.setAttribute("aria-label", t("avatarPickerLabel", { name: currentName }));
+          randomButton.setAttribute("aria-label", t("randomizeAvatar", { name: currentName }));
+          randomButton.title = t("randomizeAvatar", { name: currentName });
+        });
+
+        const randomButton = makeNode("button", "icon-button participant-random", "🎲");
+        randomButton.id = `randomize-${index}`;
+        randomButton.type = "button";
+        randomButton.dataset.sound = "avatar";
+        randomButton.setAttribute("aria-label", t("randomizeAvatar", { name }));
+        randomButton.title = t("randomizeAvatar", { name });
+        randomButton.addEventListener("click", () => randomizeDraft(index));
+
+        row.append(dot, details, label, input, randomButton);
+        participantList.append(row);
+      }
+
+      if (focus?.random !== undefined) $(`#randomize-${focus.random}`)?.focus();
+      if (focus?.avatar) {
+        const radios = document.querySelectorAll(`input[name="avatar-${focus.index}"]`);
+        [...radios].find(radio => radio.value === focus.avatar)?.focus();
+      }
+    }
+
+    function selectAvatar(index, avatar) {
+      const otherIndex = setupDrafts.findIndex((draft, i) => i !== index && draft.avatar === avatar);
+      if (otherIndex >= 0) setupDrafts[otherIndex].avatar = setupDrafts[index].avatar;
+      setupDrafts[index].avatar = avatar;
+      renderSetup({ avatar, index });
+    }
+
+    function randomizeDraft(index) {
+      const usedAvatars = new Set(setupDrafts.filter((_, i) => i !== index).map(draft => draft.avatar));
+      const avatarChoices = AVATARS.filter(avatar => !usedAvatars.has(avatar) && avatar !== setupDrafts[index].avatar);
+      const usedColors = new Set(setupDrafts.slice(0, playerCount).filter((_, i) => i !== index).map(draft => draft.color));
+      const colorChoices = COLORS.filter(color => !usedColors.has(color) && color !== setupDrafts[index].color);
+      setupDrafts[index].avatar = randomItem(avatarChoices);
+      if (colorChoices.length) {
+        setupDrafts[index].color = randomItem(colorChoices);
+      } else {
+        // With six players every color is in use, so swap instead of duplicating.
+        const otherIndex = randomItem([...Array(playerCount).keys()].filter(i => i !== index));
+        [setupDrafts[index].color, setupDrafts[otherIndex].color] =
+          [setupDrafts[otherIndex].color, setupDrafts[index].color];
+      }
+      renderSetup({ random: index });
+    }
+
+    function showScreen(name) {
+      Object.entries(screens).forEach(([key, screen]) => {
+        const active = key === name;
+        screen.classList.toggle("active", active);
+        screen.setAttribute("aria-hidden", String(!active));
+      });
+      if (name !== "winner") {
+        stopConfetti();
+        AudioEngine.stopApplause();
+      }
+    }
+
+    function renderAll() {
+      renderStaticText();
+      renderGlobalControls();
+      if (state.phase === "setup") renderSetup();
+      if (["topic", "question", "resolve"].includes(state.phase)) renderGame();
+      if (state.phase === "winner") renderWinner();
+      if (activeModal === "pass") renderPassModal();
+      if (activeModal === "resume") renderResumeModal();
+    }
+
+    function startGame(event) {
+      event.preventDefault();
+      clearResolutionTimer();
+      state.targetScore = normalizeTarget(targetScoreInput.value);
+      state.passEnabled = passEnabledInput.checked;
+      state.players = setupDrafts.slice(0, playerCount).map((draft, index) => {
+        const entered = (draft.touched ? draft.name.trim() : "").slice(0, 24);
+        return {
+          name: entered || t("playerDefault", { n: index + 1 }),
+          nameIsDefault: !entered,
+          avatar: draft.avatar,
+          color: draft.color,
+          score: 0
+        };
+      });
+      state.currentPlayerIndex = 0;
+      state.usedQuestions = new Set();
+      state.currentQuestion = null;
+      state.selectedTopic = null;
+      state.selectedAnswerIndex = null;
+      state.winnerIndexes = [];
+      state.passPending = false;
+      state.phase = "topic";
+      savePrefs();
+      AudioEngine.ensure();
+      AudioEngine.powerUp();
+      showScreen("game");
+      renderAll();
+      saveGame();
+      focusTopicHeading();
+    }
+
+    function normalizeTarget(value) {
+      const parsed = Number.parseInt(value, 10);
+      return Number.isFinite(parsed) ? Math.min(15, Math.max(3, parsed)) : 5;
+    }
+
+    function renderScoreboard() {
+      const scoreboard = $("#scoreboard");
+      scoreboard.replaceChildren();
+      state.players.forEach((player, index) => {
+        const name = playerDisplayName(player, index);
+        const chip = makeNode("div", `score-chip${index === state.currentPlayerIndex ? " active" : ""}`);
+        chip.style.setProperty("--player-color", player.color);
+        chip.setAttribute("aria-label", t("scoreFor", { name, score: player.score }));
+        if (index === state.currentPlayerIndex) chip.setAttribute("aria-current", "true");
+        chip.append(
+          makeNode("span", "score-avatar", player.avatar),
+          makeNode("span", "score-name", name),
+          makeNode("span", "score-value", String(player.score)),
+          makeNode("span", "score-unit", t("pointsShort"))
+        );
+        chip.querySelector(".score-avatar").setAttribute("aria-hidden", "true");
+        scoreboard.append(chip);
+      });
+    }
+
+    function renderProgress() {
+      const used = state.usedQuestions.size;
+      $("#progress-label").textContent = t("questionsAsked", { used, total: ALL_QUESTIONS.length });
+      $("#game-progress").max = ALL_QUESTIONS.length;
+      $("#game-progress").value = used;
+    }
+
+    function availableQuestions(topic) {
+      return QUESTIONS[topic].filter(question => !state.usedQuestions.has(question.id));
+    }
+
+    function showTopicSelection() {
+      if (state.phase !== "topic") return;
+      if (state.passPending) {
+        renderPassModal();
+        openModal("pass");
+        return;
+      }
+      state.currentQuestion = null;
+      state.selectedAnswerIndex = null;
+      questionPanel.hidden = true;
+      topicPanel.hidden = false;
+      topicPanel.replaceChildren();
+
+      const player = state.players[state.currentPlayerIndex];
+      const name = playerDisplayName(player, state.currentPlayerIndex);
+      const heading = makeNode("h2", "turn-heading");
+      heading.id = "topic-heading";
+      heading.tabIndex = -1;
+      heading.append(makeNode("span", "turn-avatar", player.avatar), makeNode("span", "", t("chooseTopic", { name })));
+      heading.querySelector(".turn-avatar").setAttribute("aria-hidden", "true");
+      topicPanel.append(heading);
+
+      const remainingTotal = Object.keys(QUESTIONS).reduce((sum, topic) => sum + availableQuestions(topic).length, 0);
+      if (remainingTotal === 0) {
+        const empty = makeNode("div", "empty-state");
+        empty.append(
+          makeNode("h2", "", t("noTopicsTitle")),
+          makeNode("p", "", t("noTopicsMessage"))
+        );
+        const endButton = makeNode("button", "secondary-button", t("endGame"));
+        endButton.type = "button";
+        endButton.addEventListener("click", () => endGame(false));
+        empty.append(endButton);
+        topicPanel.append(empty);
+        endButton.focus();
+        return;
+      }
+
+      const grid = makeNode("div", "topic-grid");
+      Object.entries(TOPIC_META).forEach(([topic, meta]) => {
+        const remaining = availableQuestions(topic).length;
+        const button = makeNode("button", "topic-button");
+        button.type = "button";
+        button.disabled = remaining === 0;
+        button.append(
+          makeNode("span", "topic-icon", meta.icon),
+          makeNode("span", "topic-name", t(meta.key)),
+          makeNode("span", "topic-remaining", t("remaining", { n: remaining }))
+        );
+        button.querySelector(".topic-icon").setAttribute("aria-hidden", "true");
+        button.addEventListener("click", () => selectTopic(topic));
+        grid.append(button);
+      });
+      topicPanel.append(grid);
+    }
+
+    function focusTopicHeading() {
+      requestAnimationFrame(() => $("#topic-heading")?.focus());
+    }
+
+    function pickQuestion(topic) {
+      const pool = availableQuestions(topic);
+      if (!pool.length) return null;
+      const source = randomItem(pool);
+      state.usedQuestions.add(source.id);
+      const order = shuffle([0, 1, 2, 3]);
+      return {
+        id: source.id,
+        topic,
+        q: source.q,
+        answers: order.map(index => source.answers[index]),
+        correct: order.indexOf(source.correct)
+      };
+    }
+
+    function selectTopic(topic) {
+      if (state.phase !== "topic" || state.passPending || !QUESTIONS[topic]) return;
+      document.querySelectorAll(".topic-button").forEach(button => { button.disabled = true; });
+      const question = pickQuestion(topic);
+      if (!question) { showTopicSelection(); return; }
+      state.currentQuestion = question;
+      state.selectedTopic = topic;
+      state.selectedAnswerIndex = null;
+      state.phase = "question";
+      renderGame();
+      saveGame();
+      requestAnimationFrame(() => $("#question-text")?.focus());
+    }
+
+    function renderQuestion() {
+      const question = state.currentQuestion;
+      if (!question) { state.phase = "topic"; showTopicSelection(); return; }
+      topicPanel.hidden = true;
+      questionPanel.hidden = false;
+      $("#question-topic").textContent = t(TOPIC_META[question.topic].key);
+      $("#question-text").textContent = question.q;
+      answerGrid.replaceChildren();
+
+      question.answers.forEach((answer, index) => {
+        const button = makeNode("button", `answer-button answer-${index}`);
+        button.type = "button";
+        button.dataset.sound = "none";
+        button.disabled = state.phase === "resolve";
+        button.append(makeNode("span", "answer-letter", String.fromCharCode(65 + index)), makeNode("span", "", answer));
+        button.querySelector(".answer-letter").setAttribute("aria-hidden", "true");
+        if (state.phase === "resolve") {
+          if (index === state.selectedAnswerIndex && index === question.correct) button.classList.add("correct");
+          if (index === state.selectedAnswerIndex && index !== question.correct) button.classList.add("wrong");
+          if (index === question.correct && index !== state.selectedAnswerIndex) button.classList.add("correct-reveal");
+        } else {
+          button.addEventListener("click", () => handleAnswer(index));
+        }
+        answerGrid.append(button);
+      });
+
+      answerFeedback.className = "answer-feedback";
+      if (state.phase === "resolve") {
+        const correct = state.selectedAnswerIndex === question.correct;
+        answerFeedback.classList.add(correct ? "correct" : "wrong");
+        answerFeedback.textContent = correct
+          ? t("correct")
+          : `${t("wrong")} ${t("correctAnswer", { answer: question.answers[question.correct] })}`;
+      } else {
+        answerFeedback.textContent = "";
+      }
+    }
+
+    function handleAnswer(index) {
+      if (state.phase !== "question" || !state.currentQuestion) return;
+      state.phase = "resolve";
+      state.selectedAnswerIndex = index;
+      answerGrid.querySelectorAll("button").forEach(button => { button.disabled = true; });
+      const correct = index === state.currentQuestion.correct;
+      AudioEngine.click();
+      if (correct) {
+        state.players[state.currentPlayerIndex].score += 1;
+        AudioEngine.correct();
+      } else {
+        AudioEngine.wrong();
+      }
+      renderGame();
+      requestAnimationFrame(() => $("#question-text")?.focus());
+      clearResolutionTimer();
+      resolutionTimer = setTimeout(() => {
+        resolutionTimer = null;
+        finishTurn();
+      }, correct ? 800 : 1500);
+    }
+
+    function clearResolutionTimer() {
+      if (resolutionTimer !== null) clearTimeout(resolutionTimer);
+      resolutionTimer = null;
+    }
+
+    function finishTurn() {
+      if (state.phase !== "resolve") return;
+      if (state.players[state.currentPlayerIndex].score >= state.targetScore) {
+        showWinner([state.currentPlayerIndex]);
+      } else {
+        advanceTurn();
+      }
+    }
+
+    function advanceTurn() {
+      state.currentPlayerIndex = (state.currentPlayerIndex + 1) % state.players.length;
+      state.phase = "topic";
+      state.currentQuestion = null;
+      state.selectedTopic = null;
+      state.selectedAnswerIndex = null;
+      state.passPending = state.passEnabled;
+      saveGame();
+      renderScoreboard();
+      renderProgress();
+      AudioEngine.whoosh();
+      if (state.passPending) {
+        topicPanel.replaceChildren();
+        questionPanel.hidden = true;
+        topicPanel.hidden = false;
+        renderPassModal();
+        openModal("pass");
+      } else {
+        showTopicSelection();
+        focusTopicHeading();
+      }
+    }
+
+    function renderGame() {
+      renderScoreboard();
+      renderProgress();
+      if (state.phase === "topic") showTopicSelection();
+      if (state.phase === "question" || state.phase === "resolve") renderQuestion();
+    }
+
+    function renderPassModal() {
+      const player = state.players[state.currentPlayerIndex];
+      if (!player) return;
+      $("#pass-avatar").textContent = player.avatar;
+      $("#pass-message").textContent = t("passMessage", {
+        name: playerDisplayName(player, state.currentPlayerIndex)
+      });
+    }
+
+    function readyForTurn() {
+      if (activeModal !== "pass" || !state.passPending || state.phase !== "topic") return;
+      state.passPending = false;
+      closeModal();
+      saveGame();
+      showTopicSelection();
+      focusTopicHeading();
+    }
+
+    function endGame(confirmFirst = true) {
+      if (!["topic", "question", "resolve"].includes(state.phase)) return;
+      if (confirmFirst && !window.confirm(t("endGameConfirm"))) return;
+      clearResolutionTimer();
+      const highScore = Math.max(...state.players.map(player => player.score));
+      const winners = state.players.map((player, index) => player.score === highScore ? index : -1).filter(index => index >= 0);
+      showWinner(winners);
+    }
+
+    function showWinner(winnerIndexes) {
+      clearResolutionTimer();
+      state.phase = "winner";
+      state.winnerIndexes = winnerIndexes;
+      state.passPending = false;
+      state.currentQuestion = null;
+      clearSave();
+      if (activeModal) closeModal();
+      showScreen("winner");
+      renderStaticText();
+      renderGlobalControls();
+      renderWinner();
+      AudioEngine.win();
+      AudioEngine.applause();
+      startConfetti();
+      requestAnimationFrame(() => $("#winner-title")?.focus());
+    }
+
+    function renderWinner() {
+      const winners = state.winnerIndexes.map(index => state.players[index]).filter(Boolean);
+      const winnerNames = winners.map(player => playerDisplayName(player, state.players.indexOf(player)));
+      const avatarBox = $("#winner-avatars");
+      const title = $("#winner-title");
+      const tieMessage = $("#tie-message");
+      avatarBox.replaceChildren();
+      winners.forEach(player => avatarBox.append(makeNode("span", "", player.avatar)));
+
+      if (winners.length === 1) {
+        title.textContent = t("winnerTitle", { name: winnerNames[0] });
+        tieMessage.hidden = true;
+      } else {
+        title.textContent = t("tieTitle");
+        tieMessage.textContent = t("tieMessage", { names: winnerNames.join(", ") });
+        tieMessage.hidden = false;
+      }
+
+      const finalScores = $("#final-scores");
+      finalScores.replaceChildren(makeNode("h2", "", t("finalScores")));
+      state.players.map((player, index) => ({ player, index }))
+        .sort((a, b) => b.player.score - a.player.score || a.index - b.index)
+        .forEach(({ player, index }, rank) => {
+          const row = makeNode("div", "final-row");
+          row.append(
+            makeNode("span", "final-rank", `#${rank + 1}`),
+            makeNode("span", "final-avatar", player.avatar),
+            makeNode("span", "final-name", playerDisplayName(player, index)),
+            makeNode("span", "final-score", `${player.score} ${t("pointsShort")}`)
+          );
+          row.querySelector(".final-avatar").setAttribute("aria-hidden", "true");
+          finalScores.append(row);
+        });
+    }
+
+    function resetGame(preserveIdentities = true) {
+      clearResolutionTimer();
+      stopConfetti();
+      clearSave();
+      if (activeModal) closeModal();
+      const oldPlayers = state.players;
+      const oldLanguage = state.language;
+      const oldSound = state.soundEnabled;
+      const oldPass = state.passEnabled;
+      prefs.language = oldLanguage;
+      prefs.soundEnabled = oldSound;
+      prefs.passEnabled = oldPass;
+      state = freshState();
+      state.language = oldLanguage;
+      state.soundEnabled = oldSound;
+      state.passEnabled = oldPass;
+      if (preserveIdentities && oldPlayers.length) {
+        setupDrafts = createDefaultDrafts();
+        oldPlayers.forEach((player, index) => {
+          const nameIsDefault = typeof player.nameIsDefault === "boolean"
+            ? player.nameIsDefault
+            : isLocalizedDefaultName(player.name, index);
+          setupDrafts[index] = {
+            name: nameIsDefault ? "" : player.name,
+            touched: !nameIsDefault,
+            avatar: player.avatar,
+            color: player.color
+          };
+        });
+        ensureUniqueDraftAvatars();
+      } else {
+        setupDrafts = createDefaultDrafts();
+      }
+      playerCount = preserveIdentities && oldPlayers.length ? oldPlayers.length : 2;
+      ensureActiveIdentities();
+      showScreen("setup");
+      renderAll();
+      requestAnimationFrame(() => $("#setup-title")?.focus());
+    }
+
+    function ensureUniqueDraftAvatars() {
+      const used = new Set();
+      setupDrafts.forEach(draft => {
+        if (used.has(draft.avatar)) draft.avatar = AVATARS.find(avatar => !used.has(avatar));
+        used.add(draft.avatar);
+      });
+    }
+
+    function saveGame() {
+      if (!["topic", "question"].includes(state.phase) || state.players.length < 2) return;
+      const data = {
+        version: 1,
+        phase: state.phase,
+        players: state.players.map(({ name, nameIsDefault, avatar, color, score }) =>
+          ({ name, nameIsDefault, avatar, color, score })
+        ),
+        currentPlayerIndex: state.currentPlayerIndex,
+        targetScore: state.targetScore,
+        selectedTopic: state.selectedTopic,
+        usedQuestions: [...state.usedQuestions],
+        passEnabled: state.passEnabled,
+        passPending: state.passPending,
+        savedAt: Date.now()
+      };
+      try { localStorage.setItem(STORAGE_SAVE, JSON.stringify(data)); } catch { /* Storage is optional. */ }
+    }
+
+    function clearSave() {
+      pendingSave = null;
+      try { localStorage.removeItem(STORAGE_SAVE); } catch { /* Storage is optional. */ }
+    }
+
+    function loadSave() {
+      try {
+        const data = JSON.parse(localStorage.getItem(STORAGE_SAVE) || "null");
+        if (!data || data.version !== 1 || !Array.isArray(data.players)) return null;
+        if (data.players.length < 2 || data.players.length > 6) return null;
+        if (!Number.isInteger(data.targetScore) || data.targetScore < 3 || data.targetScore > 15) return null;
+        if (!Number.isInteger(data.currentPlayerIndex) || data.currentPlayerIndex < 0 || data.currentPlayerIndex >= data.players.length) return null;
+        if (!["topic", "question"].includes(data.phase) || !Array.isArray(data.usedQuestions)) return null;
+        const players = data.players.map((player, index) => {
+          if (!player || typeof player.name !== "string" || !player.name.trim() || player.name.length > 24) return null;
+          if (player.nameIsDefault !== undefined && typeof player.nameIsDefault !== "boolean") return null;
+          if (!AVATARS.includes(player.avatar) || !COLORS.includes(player.color)) return null;
+          if (!Number.isFinite(player.score) || player.score < 0) return null;
+          const nameIsDefault = typeof player.nameIsDefault === "boolean"
+            ? player.nameIsDefault
+            : isLocalizedDefaultName(player.name, index);
+          return {
+            name: player.name,
+            nameIsDefault,
+            avatar: player.avatar,
+            color: player.color,
+            score: Math.floor(player.score)
+          };
+        });
+        if (players.some(player => !player)) return null;
+        if (new Set(players.map(player => player.avatar)).size !== players.length) return null;
+        if (new Set(players.map(player => player.color)).size !== players.length) return null;
+        return {
+          ...data,
+          players,
+          usedQuestions: [...new Set(data.usedQuestions.filter(id => QUESTION_IDS.has(id)))],
+          passEnabled: data.passEnabled !== false,
+          passPending: data.passPending === true,
+          selectedTopic: QUESTIONS[data.selectedTopic] ? data.selectedTopic : null
+        };
+      } catch {
+        return null;
+      }
+    }
+
+    function renderResumeModal() {
+      if (!pendingSave) return;
+      const player = pendingSave.players[pendingSave.currentPlayerIndex];
+      $("#resume-avatar").textContent = player.avatar;
+      $("#resume-message").textContent = t("resumeMessage", {
+        name: playerDisplayName(player, pendingSave.currentPlayerIndex)
+      });
+    }
+
+    function resumeGame() {
+      if (!pendingSave || activeModal !== "resume") return;
+      const saved = pendingSave;
+      state.players = saved.players;
+      state.currentPlayerIndex = saved.currentPlayerIndex;
+      state.targetScore = saved.targetScore;
+      state.usedQuestions = new Set(saved.usedQuestions);
+      state.selectedTopic = null;
+      state.currentQuestion = null;
+      state.selectedAnswerIndex = null;
+      state.passEnabled = saved.passEnabled;
+      state.passPending = saved.passPending;
+      state.winnerIndexes = [];
+      state.phase = "topic";
+      pendingSave = null;
+      closeModal();
+      // A refresh during a question returns to topic selection. The asked question
+      // stays used, and the last stable score is kept so an answer cannot score twice.
+      if (state.players[state.currentPlayerIndex].score >= state.targetScore) {
+        showWinner([state.currentPlayerIndex]);
+        return;
+      }
+      showScreen("game");
+      renderGame();
+      saveGame();
+      if (state.passPending) openModal("pass"); else focusTopicHeading();
+    }
+
+    function discardResume() {
+      clearSave();
+      closeModal();
+      state.phase = "setup";
+      showScreen("setup");
+      renderAll();
+    }
+
+    function openModal(name) {
+      const modal = name === "pass" ? passModal : resumeModal;
+      if (activeModal && activeModal !== name) closeModal();
+      if (activeModal === name && !modal.hidden) return;
+      lastFocused = document.activeElement;
+      activeModal = name;
+      modal.hidden = false;
+      app.inert = true;
+      document.body.classList.add("modal-open");
+      requestAnimationFrame(() => modal.querySelector("button")?.focus());
+    }
+
+    function closeModal() {
+      if (!activeModal) return;
+      const modal = activeModal === "pass" ? passModal : resumeModal;
+      modal.hidden = true;
+      activeModal = null;
+      app.inert = false;
+      document.body.classList.remove("modal-open");
+      if (lastFocused?.isConnected) lastFocused.focus();
+      lastFocused = null;
+    }
+
+    const confettiContext = confettiCanvas.getContext("2d");
+    let confettiParticles = [];
+    let confettiFrame = null;
+
+    function resizeConfetti() {
+      if (!confettiContext) return;
+      const ratio = Math.min(window.devicePixelRatio || 1, 2);
+      confettiCanvas.width = Math.floor(window.innerWidth * ratio);
+      confettiCanvas.height = Math.floor(window.innerHeight * ratio);
+      confettiContext.setTransform(ratio, 0, 0, ratio, 0, 0);
+    }
+
+    function startConfetti() {
+      stopConfetti();
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !confettiContext) return;
+      resizeConfetti();
+      confettiParticles = Array.from({ length: 140 }, () => ({
+        x: Math.random() * window.innerWidth,
+        y: -20 - Math.random() * window.innerHeight * 0.5,
+        width: 5 + Math.random() * 7,
+        height: 8 + Math.random() * 9,
+        color: randomItem(COLORS),
+        speed: 2 + Math.random() * 4,
+        drift: -1.5 + Math.random() * 3,
+        rotation: Math.random() * Math.PI,
+        spin: -0.08 + Math.random() * 0.16
+      }));
+      const draw = () => {
+        if (state.phase !== "winner") { stopConfetti(); return; }
+        confettiContext.clearRect(0, 0, window.innerWidth, window.innerHeight);
+        confettiParticles.forEach(particle => {
+          particle.y += particle.speed;
+          particle.x += particle.drift;
+          particle.rotation += particle.spin;
+          if (particle.y > window.innerHeight + 30) { particle.y = -30; particle.x = Math.random() * window.innerWidth; }
+          confettiContext.save();
+          confettiContext.translate(particle.x, particle.y);
+          confettiContext.rotate(particle.rotation);
+          confettiContext.fillStyle = particle.color;
+          confettiContext.fillRect(-particle.width / 2, -particle.height / 2, particle.width, particle.height);
+          confettiContext.restore();
+        });
+        confettiFrame = requestAnimationFrame(draw);
+      };
+      draw();
+    }
+
+    function stopConfetti() {
+      if (confettiFrame !== null) cancelAnimationFrame(confettiFrame);
+      confettiFrame = null;
+      if (confettiContext) confettiContext.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    }
+
+    setupForm.addEventListener("submit", startGame);
+    setupForm.addEventListener("keydown", event => {
+      if (event.key === "Enter" && event.target.matches("input[type='text'], input[type='number']")) {
+        event.preventDefault();
+      }
+    });
+    playerCountSelect.addEventListener("change", () => {
+      playerCount = Number(playerCountSelect.value);
+      ensureActiveIdentities();
+      renderSetup();
+    });
+    targetScoreInput.addEventListener("input", () => { state.targetScore = normalizeTarget(targetScoreInput.value); });
+    passEnabledInput.addEventListener("change", () => {
+      state.passEnabled = passEnabledInput.checked;
+      savePrefs();
+    });
+    languageSelect.addEventListener("change", () => {
+      if (!I18N[languageSelect.value]) return;
+      state.language = languageSelect.value;
+      savePrefs();
+      renderAll();
+    });
+    soundButton.addEventListener("click", () => {
+      state.soundEnabled = !state.soundEnabled;
+      savePrefs();
+      renderGlobalControls();
+      if (state.soundEnabled) AudioEngine.ensure();
+      else AudioEngine.stopApplause();
+    });
+    $("#end-game-button").addEventListener("click", () => endGame(true));
+    $("#play-again-button").addEventListener("click", () => resetGame(true));
+    $("#ready-button").addEventListener("click", readyForTurn);
+    $("#resume-button").addEventListener("click", resumeGame);
+    $("#discard-button").addEventListener("click", discardResume);
+
+    document.addEventListener("click", event => {
+      const button = event.target.closest("button");
+      if (!button || button.disabled || button.dataset.sound === "none") return;
+      if (button.dataset.sound === "avatar") AudioEngine.avatar(); else AudioEngine.click();
+    });
+
+    document.addEventListener("pointerover", event => {
+      if (event.pointerType === "touch") return;
+      const target = event.target.closest("button, .avatar-option");
+      if (!target || target.contains(event.relatedTarget) || target.matches("button:disabled")) return;
+      AudioEngine.hover();
+    });
+
+    document.addEventListener("keydown", event => {
+      if (!activeModal || event.key !== "Tab") return;
+      const modal = activeModal === "pass" ? passModal : resumeModal;
+      const focusable = [...modal.querySelectorAll("button:not(:disabled), input:not(:disabled), select:not(:disabled), [tabindex='0']")];
+      if (!focusable.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    });
+
+    window.addEventListener("resize", () => { if (state.phase === "winner") resizeConfetti(); });
+
+    pendingSave = loadSave();
+    renderAll();
+    showScreen("setup");
+    if (pendingSave) {
+      renderResumeModal();
+      openModal("resume");
+    }
+  </script>
+</body>
+</html>
