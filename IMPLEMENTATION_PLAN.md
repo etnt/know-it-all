@@ -308,24 +308,18 @@ function t(key) {
 - Switching languages must not reset the game, change scores, or reorder the current answers. Insert player names with safe text APIs rather than HTML strings.
 - Keep player/team names and proper nouns unchanged; avatar emoji are language-neutral, while picker labels and default participant names are localized. A human-reviewed Swedish question pack can be added separately for higher-quality offline content.
 
-### 5.4 Optional On-Demand Question Translation
+### 5.4 Optional On-Device Question Translation
 
-Keep machine translation out of the core offline loop. The preferred optional implementation uses an official provider, such as **Google Cloud Translation API**, behind a small serverless/backend proxy. Do not embed private credentials in the public HTML or depend on unofficial Google Translate web endpoints.
+Question translation is **opt-in and off by default**. It uses the browser's built-in on-device Translator API (`Translator.create`, with the older `translation.createTranslator` API as a fallback) when available. No credentials, backend proxy, unofficial Google endpoint, or player data are involved. Unsupported browsers disable the toggle and keep the original English questions.
 
-```javascript
-const translationCache = new Map();
-// `${question.id}:${sourceLang}:${targetLang}` ->
-// { q, answers, correct, providerVersion }
-```
-
-1. Record each question's source language (`en` for the initial bank). When question translation is enabled, use the selected UI language as the target language.
-2. Check `translationCache` before rendering. A cache hit renders immediately; include the provider/version in the key when translations can change.
-3. On a miss, send the **question and all four answers together** in one provider request, preserving their array positions and the correct-answer index. Never translate the correct answer separately.
-4. Show a translating indicator and render only after a complete success or a short timeout/failure fallback. Never swap question or answer text after players have started answering.
-5. Cache only complete, successful translations in memory; optionally persist them with a timestamp and provider version. Reuse the existing question-cache infrastructure where practical.
-6. On network, CORS, authentication, quota, or rate-limit failures, render the original source question and continue without a retry loop during the turn.
-7. The proxy protects provider credentials, enforces quotas/rate limits, and can cache responses. Never send player names or other personal data to the translation provider.
-8. The core `index.html` remains self-contained and fully playable without the proxy. Label machine-translated content where appropriate; reviewed question packs remain preferable for the offline bank.
+1. Use English (`en`) as the source language and the selected UI language as the target. English questions need no translation. First use may require the browser to download a language pack; the core game remains fully playable offline without it.
+2. Translate the question and all four answers in one async run, preserving their exact array positions and correct-answer index. Show a translating indicator and disable answers while pending.
+3. On success, show translated text as the main content and keep the **original English question and every original answer in small print**. Mark the question as translated.
+4. Cache complete successes in memory. Cache keys include the question ID, source/target languages, engine version, and the **exact question/answer text order**, preventing mismatches when a repeated question is shuffled differently.
+5. Offer **Use original** while pending. Cancellation and all phase/preference changes invalidate the run token so late results cannot replace text. Failure restores keyboard focus, shows a warning, and enables the original English answers.
+6. Language or toggle changes before answering start a fresh translation run. Lock both controls during the short answer-reveal phase so answered text never changes mid-resolution.
+7. Cancel pending work on turn advancement, reset, resume, and winner announcement. Preserve the opt-in preference across rematches; keep the translation cache in memory only.
+8. Never include player/team names in translation payloads. Mark the app, modals, turn headings, winner title, and dynamic name elements with `translate="no"` / `notranslate` so automatic page translation cannot rename players.
 
 ---
 
@@ -409,7 +403,7 @@ function checkWinOrNext() {
 | **Pass-and-play modal** | Low | Overlay between turns: "[Avatar] Pass to [Name]" + ready button |
 | **Open Trivia DB API** | Medium | See §5.2; adds infinite questions |
 | **Five-language UI** | Low | Inline English, Swedish, Spanish, German, and French dictionaries; selector and saved preference; see §5.3 |
-| **On-demand question translation** | Medium | Optional official provider via proxy, complete-question cache, and source fallback; see §5.4 |
+| **On-device question translation** | Medium | Opt-in browser translation, original small print, order-safe cache, and source fallback; see §5.4 |
 | **Timer per question** | Medium | 15s countdown bar; timeout = wrong answer |
 | **Streak bonus** | Low | +2 points for 3 correct in a row, with special sound |
 
@@ -453,7 +447,7 @@ function checkWinOrNext() {
 25. [ ] Add inline English, Swedish, Spanish, German, and French UI dictionaries, `t()` helper, language selector, browser/default detection, and saved preference
 26. [ ] Localize every screen/modal and dynamic message; set `<html lang>` and preserve game state on language changes
 27. [ ] Optional: add a human-reviewed Swedish question pack
-28. [ ] Optional: add on-demand question/answer translation through an official provider proxy with complete-question caching, timeout, and source-language fallback
+28. [ ] Optional: add opt-in browser question/answer translation with original small print, order-safe caching, cancellation, and source-language fallback
 29. [ ] Final QA: edge cases (exhausted topics, refresh mid-game, rapid clicking, language switching, translation failures)
 
 ---
@@ -483,9 +477,11 @@ function checkWinOrNext() {
 - [ ] All five pre-defined UI languages render on every screen/modal, including accented characters (å, ä, ö, ñ, ü, é) and dynamic messages
 - [ ] Browser defaults handle regional variants (sv-SE, es-MX, de-DE, fr-CA); language choice persists, updates `<html lang>`, and does not reset or reorder the current game
 - [ ] Missing UI translations fall back to English; offline play makes no translation requests
-- [ ] Question translation caches the question and all answers together and never changes answers mid-question
-- [ ] Translation timeout/network/auth/rate-limit failures show the source question without blocking play
-- [ ] No provider credentials are embedded in the HTML, and no player names are sent to the translation provider
+- [ ] Translated questions and all four answers keep the original English text visible in small print
+- [ ] Translation cache keys include shuffled answer order and preserve answer/original pairings
+- [ ] Cancellation, translator failure, and unsupported browsers show the source question and enable answers
+- [ ] Language controls lock during resolve, and late translation results cannot change answered text
+- [ ] Player names never enter translation and remain unchanged on the winner screen, even when a mock translator maps `Bodil` to `Wedding`
 
 ---
 
@@ -497,7 +493,7 @@ function checkWinOrNext() {
 | `BACKGROUND.md` | Original spec (existing) |
 | `IMPLEMENTATION_PLAN.md` | This document |
 
-**Current implementation:** `index.html` is ~91 KB (~2,000 lines), including 48 questions, persistent cross-game asked history, five UI dictionaries, avatar setup, synthesized audio and applause, local save/resume, and pass-and-play. Optional OpenTDB, cloud translation, timers, and streak bonuses are not included.
+**Current implementation:** `index.html` is ~104 KB (~2,200 lines), including 48 questions, persistent cross-game asked history, five UI dictionaries, avatar setup, synthesized audio and applause, local save/resume, pass-and-play, and opt-in browser question translation with original small print. Optional OpenTDB, cloud-provider translation, timers, and streak bonuses are not included.
 
 ---
 

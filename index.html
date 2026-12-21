@@ -403,6 +403,15 @@
     .topic-badge { padding: 6px 10px; color: var(--cyan); border: 1px solid rgba(0, 245, 255, 0.3); border-radius: 999px; }
 
     .question-text { max-width: 850px; margin: 24px auto 28px; text-align: center; font-size: clamp(1.35rem, 3.4vw, 2.15rem); line-height: 1.3; }
+    .original-text, .original-answer { color: var(--muted); font-size: 0.74rem; font-weight: 500; line-height: 1.4; overflow-wrap: anywhere; }
+    .original-text { max-width: 850px; margin: -18px auto 22px; text-align: center; }
+    .answer-copy { display: grid; gap: 4px; min-width: 0; }
+    .original-answer { display: block; }
+    .translation-cancel { display: block; margin: 12px auto 0; }
+    .translation-support { margin: 10px 4px 0; line-height: 1.45; }
+    .translation-support.unavailable { color: var(--amber); }
+    .answer-feedback.translating { color: var(--cyan); }
+    .answer-feedback.translation-warning { color: var(--amber); }
     .answer-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; }
 
     .answer-button {
@@ -543,7 +552,7 @@
   </style>
 </head>
 <body>
-  <div id="app" class="app">
+  <div id="app" class="app notranslate" translate="no">
     <header class="global-controls" aria-label="Game settings">
       <div class="control-group">
         <label for="language-select" data-i18n="language">Language</label>
@@ -558,6 +567,10 @@
       <button id="sound-button" class="sound-button" type="button" aria-pressed="true">
         <span id="sound-icon" aria-hidden="true">🔊</span>
         <span id="sound-label">Sound on</span>
+      </button>
+      <button id="translation-button" class="sound-button" type="button" aria-pressed="false">
+        <span aria-hidden="true">🌐</span>
+        <span id="translation-label">Translation off</span>
       </button>
     </header>
 
@@ -603,6 +616,7 @@
             <span id="history-status" class="history-status" aria-live="polite"></span>
             <button id="reset-history-button" class="history-reset" type="button" data-i18n="resetHistory">Reset question history</button>
           </div>
+          <p id="translation-support" class="field-hint translation-support"></p>
 
           <button id="start-game-button" class="primary-button" type="submit" data-i18n="startGame">Start game</button>
         </form>
@@ -623,8 +637,10 @@
               <span id="question-topic" class="topic-badge"></span>
             </div>
             <h2 id="question-text" class="question-text" tabindex="-1"></h2>
+            <p id="original-question" class="original-text" hidden></p>
             <div id="answer-grid" class="answer-grid"></div>
             <p id="answer-feedback" class="answer-feedback" aria-live="polite"></p>
+            <button id="translation-cancel" class="secondary-button translation-cancel" type="button" data-i18n="useOriginal" hidden>Use original</button>
           </div>
         </div>
         <div class="progress-wrap">
@@ -637,7 +653,7 @@
         <canvas id="confetti-canvas" aria-hidden="true"></canvas>
         <div class="winner-card glass">
           <div id="winner-avatars" class="winner-avatars" aria-hidden="true"></div>
-          <h1 id="winner-title" class="winner-title" tabindex="-1"></h1>
+          <h1 id="winner-title" class="winner-title notranslate" tabindex="-1" translate="no"></h1>
           <p id="tie-message" class="tie-message" hidden></p>
           <div id="final-scores" class="final-scores"></div>
           <button id="play-again-button" class="primary-button" type="button" data-i18n="playAgain">Play again</button>
@@ -646,22 +662,22 @@
     </main>
   </div>
 
-  <div id="pass-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="pass-title" hidden>
+  <div id="pass-modal" class="modal-backdrop notranslate" translate="no" role="dialog" aria-modal="true" aria-labelledby="pass-title" hidden>
     <div class="modal-card glass">
       <div id="pass-avatar" class="modal-avatar" aria-hidden="true"></div>
       <h2 id="pass-title" data-i18n="passTitle">Pass the device</h2>
-      <p id="pass-message"></p>
+      <p id="pass-message" class="notranslate" translate="no"></p>
       <div class="modal-actions">
         <button id="ready-button" class="primary-button" type="button" data-i18n="ready">I'm ready</button>
       </div>
     </div>
   </div>
 
-  <div id="resume-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="resume-title" hidden>
+  <div id="resume-modal" class="modal-backdrop notranslate" translate="no" role="dialog" aria-modal="true" aria-labelledby="resume-title" hidden>
     <div class="modal-card glass">
       <div id="resume-avatar" class="modal-avatar" aria-hidden="true"></div>
       <h2 id="resume-title" data-i18n="resumeTitle">Resume game?</h2>
-      <p id="resume-message"></p>
+      <p id="resume-message" class="notranslate" translate="no"></p>
       <div class="modal-actions">
         <button id="resume-button" class="primary-button" type="button" data-i18n="resume">Resume</button>
         <button id="discard-button" class="secondary-button" type="button" data-i18n="startNew">Start new game</button>
@@ -769,6 +785,11 @@
         resumeTitle: "Resume game?", resumeMessage: "Continue with {name}?", resume: "Resume", startNew: "Start new game",
         historyRemaining: "New questions remaining: {n}", historyExhausted: "All questions have been asked. Reset history to play again.",
         resetHistory: "Reset question history", resetHistoryConfirm: "Clear asked-question history and allow repeats?",
+        translationOn: "Translation on", translationOff: "Translation off", translationUnsupportedShort: "Translation N/A",
+        translationHint: "Optional on-device question translation. Original English appears in small print. First use may download a language pack.",
+        translationUnsupported: "This browser does not support question translation; original English will be used.",
+        translating: "Translating question and answers…", useOriginal: "Use original",
+        translationFailed: "Translation unavailable — showing the original English.", translated: "Translated",
         topic_Science: "Science", topic_History: "History", topic_Movies: "Movies", topic_Music: "Music", topic_Sports: "Sports", topic_Geography: "Geography"
       },
       sv: {
@@ -787,6 +808,11 @@
         resumeTitle: "Fortsätt spelet?", resumeMessage: "Fortsätt med {name}?", resume: "Fortsätt", startNew: "Starta nytt spel",
         historyRemaining: "Nya frågor kvar: {n}", historyExhausted: "Alla frågor har ställts. Återställ historiken för att spela igen.",
         resetHistory: "Återställ frågehistorik", resetHistoryConfirm: "Vill du rensa frågehistoriken och tillåta upprepningar?",
+        translationOn: "Översättning på", translationOff: "Översättning av", translationUnsupportedShort: "Översättning saknas",
+        translationHint: "Valfri översättning på enheten. Engelsk originaltext visas med liten stil. Första användningen kan hämta ett språkpaket.",
+        translationUnsupported: "Webbläsaren stöder inte frågeöversättning. Engelsk originaltext används.",
+        translating: "Översätter fråga och svar…", useOriginal: "Använd original",
+        translationFailed: "Översättning saknas – engelsk originaltext visas.", translated: "Översatt",
         topic_Science: "Vetenskap", topic_History: "Historia", topic_Movies: "Filmer", topic_Music: "Musik", topic_Sports: "Sporter", topic_Geography: "Geografi"
       },
       es: {
@@ -805,6 +831,11 @@
         resumeTitle: "¿Continuar la partida?", resumeMessage: "¿Continuar con {name}?", resume: "Continuar", startNew: "Empezar una partida nueva",
         historyRemaining: "Preguntas nuevas restantes: {n}", historyExhausted: "Ya se han hecho todas las preguntas. Restablece el historial para volver a jugar.",
         resetHistory: "Restablecer historial de preguntas", resetHistoryConfirm: "¿Borrar el historial y permitir preguntas repetidas?",
+        translationOn: "Traducción activada", translationOff: "Traducción desactivada", translationUnsupportedShort: "Traducción no disponible",
+        translationHint: "Traducción opcional en el dispositivo. El inglés original aparece en letra pequeña. La primera vez puede descargar un paquete de idioma.",
+        translationUnsupported: "Tu navegador no admite la traducción de preguntas; se usará el inglés original.",
+        translating: "Traduciendo pregunta y respuestas…", useOriginal: "Usar original",
+        translationFailed: "Traducción no disponible: se muestra el inglés original.", translated: "Traducido",
         topic_Science: "Ciencia", topic_History: "Historia", topic_Movies: "Películas", topic_Music: "Música", topic_Sports: "Deportes", topic_Geography: "Geografía"
       },
       de: {
@@ -823,6 +854,11 @@
         resumeTitle: "Spiel fortsetzen?", resumeMessage: "Mit {name} fortfahren?", resume: "Fortsetzen", startNew: "Neues Spiel starten",
         historyRemaining: "Neue Fragen übrig: {n}", historyExhausted: "Alle Fragen wurden gestellt. Setze den Verlauf zurück, um erneut zu spielen.",
         resetHistory: "Fragenverlauf zurücksetzen", resetHistoryConfirm: "Fragenverlauf löschen und Wiederholungen erlauben?",
+        translationOn: "Übersetzung an", translationOff: "Übersetzung aus", translationUnsupportedShort: "Übersetzung nicht verfügbar",
+        translationHint: "Optionale Übersetzung auf dem Gerät. Englischer Originaltext erscheint in kleiner Schrift. Beim ersten Mal wird möglicherweise ein Sprachpaket geladen.",
+        translationUnsupported: "Dieser Browser unterstützt keine Fragenübersetzung; englischer Originaltext wird verwendet.",
+        translating: "Frage und Antworten werden übersetzt…", useOriginal: "Original verwenden",
+        translationFailed: "Übersetzung nicht verfügbar – englischer Originaltext wird angezeigt.", translated: "Übersetzt",
         topic_Science: "Wissenschaft", topic_History: "Geschichte", topic_Movies: "Filme", topic_Music: "Musik", topic_Sports: "Sport", topic_Geography: "Geografie"
       },
       fr: {
@@ -841,6 +877,11 @@
         resumeTitle: "Reprendre la partie ?", resumeMessage: "Continuer avec {name} ?", resume: "Reprendre", startNew: "Nouvelle partie",
         historyRemaining: "Nouvelles questions restantes : {n}", historyExhausted: "Toutes les questions ont été posées. Réinitialisez l’historique pour rejouer.",
         resetHistory: "Réinitialiser l’historique des questions", resetHistoryConfirm: "Effacer l’historique et autoriser les répétitions ?",
+        translationOn: "Traduction activée", translationOff: "Traduction désactivée", translationUnsupportedShort: "Traduction indisponible",
+        translationHint: "Traduction facultative sur l’appareil. L’anglais original apparaît en petits caractères. Un pack de langue peut être téléchargé à la première utilisation.",
+        translationUnsupported: "Votre navigateur ne prend pas en charge la traduction des questions ; l’anglais original sera utilisé.",
+        translating: "Traduction de la question et des réponses…", useOriginal: "Utiliser l’original",
+        translationFailed: "Traduction indisponible — le texte anglais original est affiché.", translated: "Traduit",
         topic_Science: "Sciences", topic_History: "Histoire", topic_Movies: "Films", topic_Music: "Musique", topic_Sports: "Sports", topic_Geography: "Géographie"
       }
     };
@@ -859,6 +900,7 @@
     const passEnabledInput = $("#pass-enabled");
     const languageSelect = $("#language-select");
     const soundButton = $("#sound-button");
+    const translationButton = $("#translation-button");
     const topicPanel = $("#topic-panel");
     const questionPanel = $("#question-panel");
     const answerGrid = $("#answer-grid");
@@ -873,10 +915,11 @@
         return {
           language: saved && I18N[saved.language] ? saved.language : null,
           soundEnabled: !saved || typeof saved.soundEnabled !== "boolean" ? true : saved.soundEnabled,
-          passEnabled: !saved || typeof saved.passEnabled !== "boolean" ? true : saved.passEnabled
+          passEnabled: !saved || typeof saved.passEnabled !== "boolean" ? true : saved.passEnabled,
+          translationEnabled: saved && typeof saved.translationEnabled === "boolean" ? saved.translationEnabled : false
         };
       } catch {
-        return { language: null, soundEnabled: true, passEnabled: true };
+        return { language: null, soundEnabled: true, passEnabled: true, translationEnabled: false };
       }
     }
 
@@ -905,6 +948,10 @@
         language: prefs.language || detectLanguage(),
         passEnabled: prefs.passEnabled,
         passPending: false,
+        translationEnabled: prefs.translationEnabled,
+        translationPending: false,
+        currentTranslation: null,
+        translationError: false,
         selectedAnswerIndex: null,
         winnerIndexes: [],
         liveEnabled: false
@@ -918,6 +965,8 @@
     let activeModal = null;
     let lastFocused = null;
     let pendingSave = null;
+    let translationRun = 0;
+    const translationCache = new Map();
 
     function t(key, params = {}) {
       const template = I18N[state.language]?.[key] ?? I18N.en[key] ?? key;
@@ -928,6 +977,7 @@
       prefs.language = state.language;
       prefs.soundEnabled = state.soundEnabled;
       prefs.passEnabled = state.passEnabled;
+      prefs.translationEnabled = state.translationEnabled;
       try { localStorage.setItem(STORAGE_PREFS, JSON.stringify(prefs)); } catch { /* Storage is optional. */ }
     }
 
@@ -958,6 +1008,12 @@
       const element = document.createElement(tag);
       if (className) element.className = className;
       if (text !== undefined) element.textContent = text;
+      return element;
+    }
+
+    function makeNameNode(tag, className, name) {
+      const element = makeNode(tag, `${className} notranslate`, name);
+      element.setAttribute("translate", "no");
       return element;
     }
 
@@ -997,6 +1053,43 @@
         : isLocalizedDefaultName(player.name, index);
       return isDefault ? t("playerDefault", { n: index + 1 }) : player.name;
     }
+
+    function translationSupported() {
+      return Boolean(window.Translator?.create || window.translation?.createTranslator);
+    }
+
+    const TranslationEngine = {
+      async translate(question, targetLanguage, isCancelled = () => false) {
+        const cacheKey = `${question.id}:en:${targetLanguage}:browser-v1:${JSON.stringify([question.q, ...question.answers])}`;
+        if (translationCache.has(cacheKey)) return translationCache.get(cacheKey);
+        if (!translationSupported()) throw new Error("Translation is not supported");
+
+        let translator = null;
+        try {
+          if (window.Translator?.create) {
+            translator = await window.Translator.create({ sourceLanguage: "en", targetLanguage });
+          } else {
+            if (window.translation.canTranslate) {
+              const support = await window.translation.canTranslate({ sourceLanguage: "en", targetLanguage });
+              if (support === "no") throw new Error("Language pair is not supported");
+            }
+            translator = await window.translation.createTranslator({ sourceLanguage: "en", targetLanguage });
+          }
+
+          const results = [];
+          for (const text of [question.q, ...question.answers]) {
+            if (isCancelled()) throw new Error("Translation cancelled");
+            // Only question content enters translation; player names and UI text never do.
+            results.push(await translator.translate(text));
+          }
+          const translated = { q: results[0], answers: results.slice(1), language: targetLanguage };
+          translationCache.set(cacheKey, translated);
+          return translated;
+        } finally {
+          translator?.destroy?.();
+        }
+      }
+    };
 
     setupDrafts = createDefaultDrafts();
 
@@ -1168,11 +1261,25 @@
     }
 
     function renderGlobalControls() {
+      const controlsLocked = state.phase === "resolve";
       languageSelect.value = state.language;
+      languageSelect.disabled = controlsLocked;
       $("#sound-icon").textContent = state.soundEnabled ? "🔊" : "🔇";
       $("#sound-label").textContent = t(state.soundEnabled ? "soundOn" : "soundOff");
       soundButton.setAttribute("aria-pressed", String(state.soundEnabled));
       soundButton.setAttribute("aria-label", t(state.soundEnabled ? "soundOn" : "soundOff"));
+      const supported = translationSupported();
+      const translationLabel = t(!supported
+        ? "translationUnsupportedShort"
+        : state.translationEnabled ? "translationOn" : "translationOff");
+      translationButton.disabled = !supported || controlsLocked;
+      translationButton.setAttribute("aria-pressed", String(supported && state.translationEnabled));
+      translationButton.setAttribute("aria-label", translationLabel);
+      translationButton.title = t(supported ? "translationHint" : "translationUnsupported");
+      $("#translation-label").textContent = translationLabel;
+      const supportHint = $("#translation-support");
+      supportHint.textContent = t(supported ? "translationHint" : "translationUnsupported");
+      supportHint.classList.toggle("unavailable", !supported);
     }
 
     function ensureActiveIdentities() {
@@ -1340,6 +1447,10 @@
       event.preventDefault();
       if (unusedQuestionCount() === 0) { renderHistoryStatus(); return; }
       clearResolutionTimer();
+      translationRun++;
+      state.translationPending = false;
+      state.currentTranslation = null;
+      state.translationError = false;
       state.targetScore = normalizeTarget(targetScoreInput.value);
       state.passEnabled = passEnabledInput.checked;
       state.players = setupDrafts.slice(0, playerCount).map((draft, index) => {
@@ -1385,7 +1496,7 @@
         if (index === state.currentPlayerIndex) chip.setAttribute("aria-current", "true");
         chip.append(
           makeNode("span", "score-avatar", player.avatar),
-          makeNode("span", "score-name", name),
+          makeNameNode("span", "score-name", name),
           makeNode("span", "score-value", String(player.score)),
           makeNode("span", "score-unit", t("pointsShort"))
         );
@@ -1425,6 +1536,8 @@
       const heading = makeNode("h2", "turn-heading");
       heading.id = "topic-heading";
       heading.tabIndex = -1;
+      heading.classList.add("notranslate");
+      heading.setAttribute("translate", "no");
       heading.append(makeNode("span", "turn-avatar", player.avatar), makeNode("span", "", t("chooseTopic", { name })));
       heading.querySelector(".turn-avatar").setAttribute("aria-hidden", "true");
       topicPanel.append(heading);
@@ -1492,6 +1605,61 @@
       state.selectedTopic = topic;
       state.selectedAnswerIndex = null;
       state.phase = "question";
+      prepareCurrentQuestionTranslation();
+    }
+
+    function prepareCurrentQuestionTranslation() {
+      const run = ++translationRun;
+      const question = state.currentQuestion;
+      const targetLanguage = state.language;
+      const shouldTranslate = Boolean(
+        question && state.translationEnabled && targetLanguage !== "en" && translationSupported()
+      );
+      state.translationPending = shouldTranslate;
+      state.currentTranslation = null;
+      state.translationError = false;
+      renderGame();
+      saveGame();
+      if (shouldTranslate) {
+        void translateCurrentQuestion(question, targetLanguage, run);
+      } else {
+        requestAnimationFrame(() => $("#question-text")?.focus());
+      }
+    }
+
+    async function translateCurrentQuestion(question, targetLanguage, run) {
+      try {
+        const translated = await TranslationEngine.translate(
+          question,
+          targetLanguage,
+          () => run !== translationRun
+        );
+        if (run !== translationRun || !state.translationEnabled || !state.translationPending ||
+            state.phase !== "question" || state.currentQuestion?.id !== question.id ||
+            state.language !== targetLanguage) return;
+        state.currentTranslation = translated;
+        state.translationPending = false;
+        state.translationError = false;
+        renderGame();
+        saveGame();
+        requestAnimationFrame(() => $("#question-text")?.focus());
+      } catch {
+        if (run !== translationRun || !state.translationPending || state.phase !== "question") return;
+        state.currentTranslation = null;
+        state.translationPending = false;
+        state.translationError = true;
+        renderGame();
+        saveGame();
+        requestAnimationFrame(() => $("#question-text")?.focus());
+      }
+    }
+
+    function useOriginalTranslation() {
+      if (!state.translationPending) return;
+      translationRun++;
+      state.translationPending = false;
+      state.currentTranslation = null;
+      state.translationError = false;
       renderGame();
       saveGame();
       requestAnimationFrame(() => $("#question-text")?.focus());
@@ -1500,44 +1668,68 @@
     function renderQuestion() {
       const question = state.currentQuestion;
       if (!question) { state.phase = "topic"; showTopicSelection(); return; }
+      const showTranslation = Boolean(
+        state.currentTranslation && state.translationEnabled &&
+        state.currentTranslation.language === state.language && state.language !== "en"
+      );
+      const displayedAnswers = showTranslation ? state.currentTranslation.answers : question.answers;
       topicPanel.hidden = true;
       questionPanel.hidden = false;
       $("#question-topic").textContent = t(TOPIC_META[question.topic].key);
-      $("#question-text").textContent = question.q;
+      $("#question-label").textContent = showTranslation
+        ? `${t("question")} · ${t("translated")}`
+        : t("question");
+      $("#question-text").textContent = showTranslation ? state.currentTranslation.q : question.q;
+      const originalQuestion = $("#original-question");
+      originalQuestion.hidden = !showTranslation;
+      originalQuestion.textContent = question.q;
       answerGrid.replaceChildren();
 
       question.answers.forEach((answer, index) => {
         const button = makeNode("button", `answer-button answer-${index}`);
         button.type = "button";
         button.dataset.sound = "none";
-        button.disabled = state.phase === "resolve";
-        button.append(makeNode("span", "answer-letter", String.fromCharCode(65 + index)), makeNode("span", "", answer));
+        button.disabled = state.phase === "resolve" || state.translationPending;
+        const copy = makeNode("span", "answer-copy");
+        copy.append(makeNode("span", "answer-text", displayedAnswers[index]));
+        const originalAnswer = makeNode("small", "original-answer", answer);
+        originalAnswer.hidden = !showTranslation;
+        copy.append(originalAnswer);
+        button.append(makeNode("span", "answer-letter", String.fromCharCode(65 + index)), copy);
         button.querySelector(".answer-letter").setAttribute("aria-hidden", "true");
         if (state.phase === "resolve") {
           if (index === state.selectedAnswerIndex && index === question.correct) button.classList.add("correct");
           if (index === state.selectedAnswerIndex && index !== question.correct) button.classList.add("wrong");
           if (index === question.correct && index !== state.selectedAnswerIndex) button.classList.add("correct-reveal");
-        } else {
+        } else if (!state.translationPending) {
           button.addEventListener("click", () => handleAnswer(index));
         }
         answerGrid.append(button);
       });
 
       answerFeedback.className = "answer-feedback";
+      $("#translation-cancel").hidden = !state.translationPending;
       if (state.phase === "resolve") {
         const correct = state.selectedAnswerIndex === question.correct;
         answerFeedback.classList.add(correct ? "correct" : "wrong");
         answerFeedback.textContent = correct
           ? t("correct")
-          : `${t("wrong")} ${t("correctAnswer", { answer: question.answers[question.correct] })}`;
+          : `${t("wrong")} ${t("correctAnswer", { answer: displayedAnswers[question.correct] })}`;
+      } else if (state.translationPending) {
+        answerFeedback.classList.add("translating");
+        answerFeedback.textContent = t("translating");
+      } else if (state.translationError) {
+        answerFeedback.classList.add("translation-warning");
+        answerFeedback.textContent = t("translationFailed");
       } else {
         answerFeedback.textContent = "";
       }
     }
 
     function handleAnswer(index) {
-      if (state.phase !== "question" || !state.currentQuestion) return;
+      if (state.phase !== "question" || state.translationPending || !state.currentQuestion) return;
       state.phase = "resolve";
+      renderGlobalControls();
       state.selectedAnswerIndex = index;
       answerGrid.querySelectorAll("button").forEach(button => { button.disabled = true; });
       const correct = index === state.currentQuestion.correct;
@@ -1572,8 +1764,13 @@
     }
 
     function advanceTurn() {
+      translationRun++;
+      state.translationPending = false;
+      state.currentTranslation = null;
+      state.translationError = false;
       state.currentPlayerIndex = (state.currentPlayerIndex + 1) % state.players.length;
       state.phase = "topic";
+      renderGlobalControls();
       state.currentQuestion = null;
       state.selectedTopic = null;
       state.selectedAnswerIndex = null;
@@ -1630,6 +1827,10 @@
 
     function showWinner(winnerIndexes) {
       clearResolutionTimer();
+      translationRun++;
+      state.translationPending = false;
+      state.currentTranslation = null;
+      state.translationError = false;
       state.phase = "winner";
       state.winnerIndexes = winnerIndexes;
       state.passPending = false;
@@ -1673,7 +1874,7 @@
           row.append(
             makeNode("span", "final-rank", `#${rank + 1}`),
             makeNode("span", "final-avatar", player.avatar),
-            makeNode("span", "final-name", playerDisplayName(player, index)),
+            makeNameNode("span", "final-name", playerDisplayName(player, index)),
             makeNode("span", "final-score", `${player.score} ${t("pointsShort")}`)
           );
           row.querySelector(".final-avatar").setAttribute("aria-hidden", "true");
@@ -1683,6 +1884,7 @@
 
     function resetGame(preserveIdentities = true) {
       clearResolutionTimer();
+      translationRun++;
       stopConfetti();
       clearSave();
       if (activeModal) closeModal();
@@ -1690,14 +1892,17 @@
       const oldLanguage = state.language;
       const oldSound = state.soundEnabled;
       const oldPass = state.passEnabled;
+      const oldTranslation = state.translationEnabled;
       const oldAskedHistory = state.askedHistory;
       prefs.language = oldLanguage;
       prefs.soundEnabled = oldSound;
       prefs.passEnabled = oldPass;
+      prefs.translationEnabled = oldTranslation;
       state = freshState(oldAskedHistory);
       state.language = oldLanguage;
       state.soundEnabled = oldSound;
       state.passEnabled = oldPass;
+      state.translationEnabled = oldTranslation;
       if (preserveIdentities && oldPlayers.length) {
         setupDrafts = createDefaultDrafts();
         oldPlayers.forEach((player, index) => {
@@ -1805,6 +2010,10 @@
 
     function resumeGame() {
       if (!pendingSave || activeModal !== "resume") return;
+      translationRun++;
+      state.translationPending = false;
+      state.currentTranslation = null;
+      state.translationError = false;
       const saved = pendingSave;
       state.players = saved.players;
       state.currentPlayerIndex = saved.currentPlayerIndex;
@@ -1935,10 +2144,37 @@
     });
     languageSelect.addEventListener("change", () => {
       if (!I18N[languageSelect.value]) return;
+      if (state.phase === "resolve") { renderGlobalControls(); return; }
       state.language = languageSelect.value;
       savePrefs();
-      renderAll();
+      if (state.currentQuestion && state.phase === "question") {
+        renderStaticText();
+        renderGlobalControls();
+        prepareCurrentQuestionTranslation();
+      } else {
+        translationRun++;
+        state.translationPending = false;
+        state.currentTranslation = null;
+        state.translationError = false;
+        renderAll();
+      }
     });
+    translationButton.addEventListener("click", () => {
+      if (!translationSupported() || state.phase === "resolve") { renderGlobalControls(); return; }
+      state.translationEnabled = !state.translationEnabled;
+      savePrefs();
+      renderGlobalControls();
+      if (state.currentQuestion && state.phase === "question") {
+        prepareCurrentQuestionTranslation();
+      } else {
+        translationRun++;
+        state.translationPending = false;
+        state.currentTranslation = null;
+        state.translationError = false;
+        renderAll();
+      }
+    });
+    $("#translation-cancel").addEventListener("click", useOriginalTranslation);
     soundButton.addEventListener("click", () => {
       state.soundEnabled = !state.soundEnabled;
       savePrefs();
