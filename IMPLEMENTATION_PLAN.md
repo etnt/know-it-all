@@ -215,54 +215,18 @@ const QUESTIONS = {
 
 **Cross-game history:** Asked IDs are saved immediately in `localStorage` under `know-it-all:asked-history:v1` and excluded from subsequent games, including after browser reloads. Current-game progress remains separate. When all 48 questions have been asked, Start is disabled and a confirmed history reset is offered. If storage is unavailable, history still works in memory for the current session.
 
-### 5.2 Optional: Open Trivia DB Batch Fallback
+### 5.2 OpenTDB Batch and Cache (implemented)
 
-Use the live API to **refill a per-topic cache in batches**, never to fetch an individual question during every turn. The hardcoded bank remains the offline-first source.
+Two distinct modes are available. Online mode is enabled by default and uses only cached OpenTDB questions. Offline mode uses only the 48 built-in questions. The persisted setup toggle controls the mode and prevents new API requests when offline.
 
-```javascript
-// liveCache: topic -> { questions: [], pending: null, nextRetryAt: 0 }
-async function ensureLiveQuestions(topic, categoryId) {
-  const cache = liveCache.get(topic) ?? {
-    questions: [], pending: null, nextRetryAt: 0
-  };
-  liveCache.set(topic, cache);
-
-  if (getAvailableQuestions(topic).length >= 5) return; // enough unasked questions
-  if (cache.pending) return cache.pending; // share one in-flight request
-  if (Date.now() < cache.nextRetryAt) return; // failure backoff
-
-  cache.pending = (async () => {
-    try {
-      const res = await fetch(
-        `https://opentdb.com/api.php?amount=20&category=${categoryId}&type=multiple`
-      );
-      if (!res.ok) throw new Error(`HTTP ${res.status}`); // includes 429
-      const data = await res.json();
-      if (data.response_code !== 0) {
-        throw new Error(`API response code ${data.response_code}`);
-      }
-
-      const incoming = data.results.map(normalizeOpenTdbQuestion);
-      cache.questions.push(...dedupeQuestions(cache.questions, incoming));
-    } catch (error) {
-      cache.nextRetryAt = Date.now() + 30_000; // example backoff
-      console.warn(`Live questions unavailable for ${topic}`, error);
-      // Keep playing from the hardcoded bank; retry later if appropriate.
-    } finally {
-      cache.pending = null;
-    }
-  })();
-
-  return cache.pending;
-}
-```
-
-- Fetch **20 questions** when a topic's combined local/cached, unasked pool falls below a low-water mark of **5**. One batch therefore serves many turns.
-- `normalizeOpenTdbQuestion` decodes HTML entities, assigns a unique ID, shuffles the four answers, and records the correct answer index. `dedupeQuestions` removes duplicates against the local bank, cache, and `usedQuestions`.
-- Consume local and cached questions through the same `pickQuestion` path. Start a refill when the pool is low, but only await it when no question is immediately available; optionally show a nonblocking loading indicator.
-- Keep the cache in memory per topic for the current game. The shared `pending` Promise prevents rapid clicks from creating duplicate requests. Clear the cache on a full reset, or preserve used-question IDs consistently.
-- Handle network errors, HTTP failures (including **429**), and nonzero API `response_code` values. Back off after failures and fall back to local questions without blocking or softlocking the game. OpenTDB normally sends `access-control-allow-origin: *`, but offline/network restrictions still require this fallback.
-- If persistence is added later, cache normalized questions with a timestamp in `localStorage`; never serialize the in-flight Promise.
+- Map the six local topics to OpenTDB categories: Science 17, History 23, Movies 11, Music 12, Sports 21, and Geography 22.
+- Fetch `https://opentdb.com/api.php?amount=20&category=<id>&type=multiple` when a topic has fewer than five available cached OpenTDB questions. Never select local questions in online mode. Start the refill in the background when possible and await it only when the cache is empty.
+- Share one in-flight request per topic. Use a 10-second abort timeout and a 30-second backoff after network errors, HTTP errors including 429, nonzero API response codes, and duplicate-only batches.
+- Decode HTML entities, shuffle the four answers, and record the correct index. Generate stable `live-<hash>-<hash>` IDs from the question and correct answer so history works across sessions.
+- Deduplicate against the local bank, current cache, current-game IDs, and persistent asked history. This keeps OpenTDB results from overlapping the built-in bank. Render all API text with safe text APIs.
+- Persist normalized questions and timestamps in `localStorage` under `know-it-all:live-cache:v1`, with at most 60 questions per topic. Validate restored data and never serialize pending Promises or abort controllers.
+- Preserve cache and asked history across rematches and reloads. An explicit history reset makes cached questions eligible again.
+- Use `topicRun` tokens to ignore stale async selections. Show loading and error states without blocking other topics or the End game action.
 
 ### 5.3 Pre-defined UI Languages
 
@@ -401,7 +365,7 @@ function checkWinOrNext() {
 |---|---|---|
 | **localStorage persistence** | Low | Save `state` JSON after each turn; offer "Resume game?" on load |
 | **Pass-and-play modal** | Low | Overlay between turns: "[Avatar] Pass to [Name]" + ready button |
-| **Open Trivia DB API** | Medium | See §5.2; adds infinite questions |
+| **OpenTDB API** | Implemented | Batches of 20, persistent per-topic cache, deduplication, backoff, and offline fallback; see §5.2 |
 | **Five-language UI** | Low | Inline English, Swedish, Spanish, German, and French dictionaries; selector and saved preference; see §5.3 |
 | **On-device question translation** | Medium | Opt-in browser translation, original small print, order-safe cache, and source fallback; see §5.4 |
 | **Timer per question** | Medium | 15s countdown bar; timeout = wrong answer |
@@ -441,7 +405,7 @@ function checkWinOrNext() {
 21. [ ] Expand question bank to 6 topics × 8+ questions
 22. [ ] localStorage save/resume
 23. [ ] Pass-and-play modal
-24. [ ] Open Trivia DB fallback with batched fetches, per-topic cache, request deduplication, and failure backoff
+24. [x] OpenTDB integration with batched fetches, persistent per-topic cache, request deduplication, and failure backoff
 
 ### Phase 5 — Internationalization
 25. [ ] Add inline English, Swedish, Spanish, German, and French UI dictionaries, `t()` helper, language selector, English default, and saved preference
@@ -473,7 +437,10 @@ function checkWinOrNext() {
 - [ ] Sound toggle mutes/unmutes all effects
 - [ ] Rapid double-click on answers doesn't double-score
 - [ ] Mobile viewport (375px) is fully usable
-- [ ] Works offline (no network requests for core game)
+- [ ] Offline mode and network failures keep local questions playable; disabling Online questions makes no API requests
+- [ ] OpenTDB fetches batches of 20, shares in-flight requests, and reuses its persistent cache after reload
+- [ ] OpenTDB deduplication, live-ID history, 429 backoff, and duplicate-only backoff prevent repeats and retry hammering
+- [ ] Online mode never selects or falls back to local questions; offline mode uses only the built-in bank
 - [ ] All five pre-defined UI languages render on every screen/modal, including accented characters (å, ä, ö, ñ, ü, é) and dynamic messages
 - [ ] New players default to English, including browser locales such as sv-SE, es-MX, de-DE, and fr-CA; saved language choices persist and update `<html lang>` without resetting the game
 - [ ] Missing UI translations fall back to English; offline play makes no translation requests
@@ -493,7 +460,7 @@ function checkWinOrNext() {
 | `BACKGROUND.md` | Original spec (existing) |
 | `IMPLEMENTATION_PLAN.md` | This document |
 
-**Current implementation:** `index.html` is ~104 KB (~2,200 lines), including 48 questions, persistent cross-game asked history, five UI dictionaries, avatar setup, synthesized audio and applause, local save/resume, pass-and-play, and opt-in browser question translation with original small print. Optional OpenTDB, cloud-provider translation, timers, and streak bonuses are not included.
+**Current implementation:** `index.html` is ~118 KB (~2,500 lines), including 48 built-in questions, OpenTDB batches with a persistent cache, cross-game asked history, five UI dictionaries, avatar setup, synthesized audio and applause, local save/resume, pass-and-play, and opt-in browser question translation with original small print. Optional cloud-provider translation, timers, and streak bonuses are not included.
 
 ---
 

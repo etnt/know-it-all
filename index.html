@@ -87,6 +87,25 @@
       padding: 18px clamp(14px, 3vw, 32px) 40px;
     }
 
+    .app-footer {
+      margin-top: 26px;
+      padding-top: 16px;
+      color: var(--muted);
+      border-top: 1px solid var(--line);
+      text-align: center;
+      font-size: 0.75rem;
+    }
+
+    .app-footer a {
+      color: var(--muted);
+      text-decoration: none;
+    }
+
+    .app-footer a:hover {
+      color: var(--cyan);
+      text-decoration: underline;
+    }
+
     .global-controls {
       display: flex;
       align-items: center;
@@ -468,6 +487,7 @@
     .empty-state h2 { margin-top: 0; font-size: 1.8rem; }
     .empty-state p { max-width: 560px; margin: 0 auto 20px; color: var(--muted); line-height: 1.6; }
     .empty-state .secondary-button { min-width: 180px; }
+    .topic-error { margin: 0 0 16px; color: var(--amber); text-align: center; line-height: 1.5; }
 
     .winner-screen { position: relative; text-align: center; }
     .winner-card { position: relative; z-index: 2; width: min(760px, 100%); margin: 20px auto; padding: clamp(24px, 5vw, 44px); }
@@ -612,6 +632,16 @@
             </label>
           </div>
 
+          <div class="field-row check-row">
+            <label class="check-label" for="online-enabled">
+              <input id="online-enabled" type="checkbox" checked>
+              <span>
+                <span data-i18n="onlineQuestions">Online questions</span>
+                <span class="field-hint" data-i18n="onlineQuestionsHint">Fetch batches from OpenTDB when local questions run low.</span>
+              </span>
+            </label>
+          </div>
+
           <div class="history-row">
             <span id="history-status" class="history-status" aria-live="polite"></span>
             <button id="reset-history-button" class="history-reset" type="button" data-i18n="resetHistory">Reset question history</button>
@@ -660,6 +690,9 @@
         </div>
       </section>
     </main>
+    <footer class="app-footer">
+      <a href="https://github.com/etnt/know-it-all" target="_blank" rel="noopener">Source code on GitHub</a>
+    </footer>
   </div>
 
   <div id="pass-modal" class="modal-backdrop notranslate" translate="no" role="dialog" aria-modal="true" aria-labelledby="pass-title" hidden>
@@ -767,6 +800,8 @@
     const STORAGE_SAVE = "know-it-all:save:v1";
     const STORAGE_PREFS = "know-it-all:prefs:v1";
     const STORAGE_HISTORY = "know-it-all:asked-history:v1";
+    const STORAGE_LIVE_CACHE = "know-it-all:live-cache:v1";
+    const TOPIC_CATEGORIES = { Science: 17, History: 23, Movies: 11, Music: 12, Sports: 21, Geography: 22 };
 
     const I18N = {
       en: {
@@ -785,6 +820,10 @@
         resumeTitle: "Resume game?", resumeMessage: "Continue with {name}?", resume: "Resume", startNew: "Start new game",
         historyRemaining: "New questions remaining: {n}", historyExhausted: "All questions have been asked. Reset history to play again.",
         resetHistory: "Reset question history", resetHistoryConfirm: "Clear asked-question history and allow repeats?",
+        onlineQuestions: "Online questions", onlineQuestionsHint: "Use only OpenTDB questions, fetched in batches of 20.",
+        historyOnlineReady: "OpenTDB will fetch questions when you start.", questionsAskedOnline: "{used} asked this game",
+        loadingQuestions: "Loading questions from OpenTDB…", loadQuestions: "Load questions",
+        questionsUnavailable: "Could not load OpenTDB questions. Try another topic, check your connection, or turn off Online questions.",
         translationOn: "Translation on", translationOff: "Translation off", translationUnsupportedShort: "Translation N/A",
         translationHint: "Optional on-device question translation. Original English appears in small print. First use may download a language pack.",
         translationUnsupported: "This browser does not support question translation; original English will be used.",
@@ -808,6 +847,10 @@
         resumeTitle: "Fortsätt spelet?", resumeMessage: "Fortsätt med {name}?", resume: "Fortsätt", startNew: "Starta nytt spel",
         historyRemaining: "Nya frågor kvar: {n}", historyExhausted: "Alla frågor har ställts. Återställ historiken för att spela igen.",
         resetHistory: "Återställ frågehistorik", resetHistoryConfirm: "Vill du rensa frågehistoriken och tillåta upprepningar?",
+        onlineQuestions: "Frågor online", onlineQuestionsHint: "Använd endast frågor från OpenTDB i batcher om 20.",
+        historyOnlineReady: "OpenTDB hämtar frågor när du startar.", questionsAskedOnline: "{used} ställda i det här spelet",
+        loadingQuestions: "Hämtar frågor från OpenTDB…", loadQuestions: "Hämta frågor",
+        questionsUnavailable: "Det gick inte att hämta frågor från OpenTDB. Prova ett annat ämne, kontrollera anslutningen eller stäng av Frågor online.",
         translationOn: "Översättning på", translationOff: "Översättning av", translationUnsupportedShort: "Översättning saknas",
         translationHint: "Valfri översättning på enheten. Engelsk originaltext visas med liten stil. Första användningen kan hämta ett språkpaket.",
         translationUnsupported: "Webbläsaren stöder inte frågeöversättning. Engelsk originaltext används.",
@@ -831,6 +874,10 @@
         resumeTitle: "¿Continuar la partida?", resumeMessage: "¿Continuar con {name}?", resume: "Continuar", startNew: "Empezar una partida nueva",
         historyRemaining: "Preguntas nuevas restantes: {n}", historyExhausted: "Ya se han hecho todas las preguntas. Restablece el historial para volver a jugar.",
         resetHistory: "Restablecer historial de preguntas", resetHistoryConfirm: "¿Borrar el historial y permitir preguntas repetidas?",
+        onlineQuestions: "Preguntas en línea", onlineQuestionsHint: "Usar solo preguntas de OpenTDB en lotes de 20.",
+        historyOnlineReady: "OpenTDB descargará preguntas al comenzar.", questionsAskedOnline: "{used} formuladas en esta partida",
+        loadingQuestions: "Cargando preguntas de OpenTDB…", loadQuestions: "Cargar preguntas",
+        questionsUnavailable: "No se pudieron cargar preguntas de OpenTDB. Prueba otro tema, revisa la conexión o desactiva Preguntas en línea.",
         translationOn: "Traducción activada", translationOff: "Traducción desactivada", translationUnsupportedShort: "Traducción no disponible",
         translationHint: "Traducción opcional en el dispositivo. El inglés original aparece en letra pequeña. La primera vez puede descargar un paquete de idioma.",
         translationUnsupported: "Tu navegador no admite la traducción de preguntas; se usará el inglés original.",
@@ -854,6 +901,10 @@
         resumeTitle: "Spiel fortsetzen?", resumeMessage: "Mit {name} fortfahren?", resume: "Fortsetzen", startNew: "Neues Spiel starten",
         historyRemaining: "Neue Fragen übrig: {n}", historyExhausted: "Alle Fragen wurden gestellt. Setze den Verlauf zurück, um erneut zu spielen.",
         resetHistory: "Fragenverlauf zurücksetzen", resetHistoryConfirm: "Fragenverlauf löschen und Wiederholungen erlauben?",
+        onlineQuestions: "Online-Fragen", onlineQuestionsHint: "Nutze nur OpenTDB-Fragen in Blöcken von 20.",
+        historyOnlineReady: "OpenTDB lädt beim Start Fragen.", questionsAskedOnline: "{used} in diesem Spiel gestellt",
+        loadingQuestions: "Fragen werden von OpenTDB geladen…", loadQuestions: "Fragen laden",
+        questionsUnavailable: "OpenTDB-Fragen konnten nicht geladen werden. Wähle ein anderes Thema, prüfe die Verbindung oder deaktiviere Online-Fragen.",
         translationOn: "Übersetzung an", translationOff: "Übersetzung aus", translationUnsupportedShort: "Übersetzung nicht verfügbar",
         translationHint: "Optionale Übersetzung auf dem Gerät. Englischer Originaltext erscheint in kleiner Schrift. Beim ersten Mal wird möglicherweise ein Sprachpaket geladen.",
         translationUnsupported: "Dieser Browser unterstützt keine Fragenübersetzung; englischer Originaltext wird verwendet.",
@@ -877,6 +928,10 @@
         resumeTitle: "Reprendre la partie ?", resumeMessage: "Continuer avec {name} ?", resume: "Reprendre", startNew: "Nouvelle partie",
         historyRemaining: "Nouvelles questions restantes : {n}", historyExhausted: "Toutes les questions ont été posées. Réinitialisez l’historique pour rejouer.",
         resetHistory: "Réinitialiser l’historique des questions", resetHistoryConfirm: "Effacer l’historique et autoriser les répétitions ?",
+        onlineQuestions: "Questions en ligne", onlineQuestionsHint: "Utilise uniquement les questions d’OpenTDB par lots de 20.",
+        historyOnlineReady: "OpenTDB récupère des questions au démarrage.", questionsAskedOnline: "{used} posées dans cette partie",
+        loadingQuestions: "Chargement des questions d’OpenTDB…", loadQuestions: "Charger des questions",
+        questionsUnavailable: "Impossible de charger les questions d’OpenTDB. Essayez un autre thème, vérifiez la connexion ou désactivez Questions en ligne.",
         translationOn: "Traduction activée", translationOff: "Traduction désactivée", translationUnsupportedShort: "Traduction indisponible",
         translationHint: "Traduction facultative sur l’appareil. L’anglais original apparaît en petits caractères. Un pack de langue peut être téléchargé à la première utilisation.",
         translationUnsupported: "Votre navigateur ne prend pas en charge la traduction des questions ; l’anglais original sera utilisé.",
@@ -898,6 +953,7 @@
     const playerCountSelect = $("#player-count");
     const targetScoreInput = $("#target-score");
     const passEnabledInput = $("#pass-enabled");
+    const onlineEnabledInput = $("#online-enabled");
     const languageSelect = $("#language-select");
     const soundButton = $("#sound-button");
     const translationButton = $("#translation-button");
@@ -916,10 +972,11 @@
           language: saved && I18N[saved.language] ? saved.language : null,
           soundEnabled: !saved || typeof saved.soundEnabled !== "boolean" ? true : saved.soundEnabled,
           passEnabled: !saved || typeof saved.passEnabled !== "boolean" ? true : saved.passEnabled,
-          translationEnabled: saved && typeof saved.translationEnabled === "boolean" ? saved.translationEnabled : false
+          translationEnabled: saved && typeof saved.translationEnabled === "boolean" ? saved.translationEnabled : false,
+          onlineEnabled: !saved || typeof saved.onlineEnabled !== "boolean" ? true : saved.onlineEnabled
         };
       } catch {
-        return { language: null, soundEnabled: true, passEnabled: true, translationEnabled: false };
+        return { language: null, soundEnabled: true, passEnabled: true, translationEnabled: false, onlineEnabled: true };
       }
     }
 
@@ -945,7 +1002,8 @@
         translationError: false,
         selectedAnswerIndex: null,
         winnerIndexes: [],
-        liveEnabled: false
+        liveEnabled: prefs.onlineEnabled,
+        topicError: false
       };
     }
 
@@ -957,7 +1015,10 @@
     let lastFocused = null;
     let pendingSave = null;
     let translationRun = 0;
+    let topicRun = 0;
+    let topicLoading = false;
     const translationCache = new Map();
+    const liveCache = new Map();
 
     function t(key, params = {}) {
       const template = I18N[state.language]?.[key] ?? I18N.en[key] ?? key;
@@ -969,13 +1030,18 @@
       prefs.soundEnabled = state.soundEnabled;
       prefs.passEnabled = state.passEnabled;
       prefs.translationEnabled = state.translationEnabled;
+      prefs.onlineEnabled = state.liveEnabled;
       try { localStorage.setItem(STORAGE_PREFS, JSON.stringify(prefs)); } catch { /* Storage is optional. */ }
+    }
+
+    function isValidQuestionId(id) {
+      return QUESTION_IDS.has(id) || (typeof id === "string" && /^live-[0-9a-f]{8}-[0-9a-f]{8}$/.test(id));
     }
 
     function loadAskedHistory() {
       try {
         const data = JSON.parse(localStorage.getItem(STORAGE_HISTORY) || "[]");
-        return Array.isArray(data) ? [...new Set(data.filter(id => QUESTION_IDS.has(id)))] : [];
+        return Array.isArray(data) ? [...new Set(data.filter(isValidQuestionId))] : [];
       } catch { return []; }
     }
 
@@ -987,12 +1053,173 @@
     function mergeAskedHistory(ids) {
       let changed = false;
       ids.forEach(id => {
-        if (QUESTION_IDS.has(id) && !state.askedHistory.has(id)) {
+        if (isValidQuestionId(id) && !state.askedHistory.has(id)) {
           state.askedHistory.add(id);
           changed = true;
         }
       });
       if (changed) saveAskedHistory();
+    }
+
+    function hashText(text) {
+      let hash = 2166136261;
+      for (let i = 0; i < text.length; i++) {
+        hash ^= text.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+      }
+      return (hash >>> 0).toString(16).padStart(8, "0");
+    }
+
+    function decodeOpenTdbText(text) {
+      const documentNode = new DOMParser().parseFromString(`<body>${text}</body>`, "text/html");
+      return documentNode.body.textContent;
+    }
+
+    function questionKey(text) {
+      return text.trim().toLowerCase().replace(/\s+/g, " ");
+    }
+
+    function normalizeOpenTdbQuestion(result, topic) {
+      if (!result || typeof result.question !== "string" ||
+          typeof result.correct_answer !== "string" ||
+          !Array.isArray(result.incorrect_answers) || result.incorrect_answers.length !== 3) return null;
+      const q = decodeOpenTdbText(result.question);
+      const correctAnswer = decodeOpenTdbText(result.correct_answer);
+      const answers = shuffle([
+        correctAnswer,
+        ...result.incorrect_answers.map(answer => decodeOpenTdbText(answer))
+      ]);
+      if (!q.trim() || new Set(answers).size !== 4) return null;
+      return {
+        id: `live-${hashText(q)}-${hashText(correctAnswer)}`,
+        topic,
+        q,
+        answers,
+        correct: answers.indexOf(correctAnswer),
+        live: true
+      };
+    }
+
+    function isValidLiveQuestion(question, topic) {
+      return Boolean(
+        question && question.topic === topic &&
+        typeof question.id === "string" && question.id.startsWith("live-") && isValidQuestionId(question.id) &&
+        typeof question.q === "string" && question.q.trim() &&
+        Array.isArray(question.answers) && question.answers.length === 4 &&
+        question.answers.every(answer => typeof answer === "string") &&
+        Number.isInteger(question.correct) && question.correct >= 0 && question.correct < 4
+      );
+    }
+
+    function saveLiveCache() {
+      const topics = {};
+      liveCache.forEach((cache, topic) => {
+        topics[topic] = { updatedAt: cache.updatedAt, questions: cache.questions };
+      });
+      try {
+        localStorage.setItem(STORAGE_LIVE_CACHE, JSON.stringify({ version: 1, topics }));
+      } catch { /* The in-memory cache still works when storage is unavailable. */ }
+    }
+
+    function restoreLiveCache() {
+      try {
+        const data = JSON.parse(localStorage.getItem(STORAGE_LIVE_CACHE) || "null");
+        if (!data || data.version !== 1 || !data.topics) return;
+        Object.keys(TOPIC_CATEGORIES).forEach(topic => {
+          const entry = data.topics[topic];
+          if (!entry || !Array.isArray(entry.questions)) return;
+          const seen = new Set();
+          const questions = entry.questions.filter(question => {
+            if (!isValidLiveQuestion(question, topic) || seen.has(question.id)) return false;
+            seen.add(question.id);
+            return true;
+          }).slice(-60);
+          liveCache.set(topic, {
+            questions,
+            pending: null,
+            controller: null,
+            nextRetryAt: 0,
+            updatedAt: Number.isFinite(entry.updatedAt) ? entry.updatedAt : 0
+          });
+        });
+      } catch { /* A corrupt cache is ignored and replaced after the next fetch. */ }
+    }
+
+    function liveQuestionCount() {
+      let count = 0;
+      liveCache.forEach(cache => { count += cache.questions.length; });
+      return count;
+    }
+
+    function cancelLiveFetches() {
+      liveCache.forEach(cache => {
+        cache.nextRetryAt = 0;
+        if (cache.controller) cache.controller.abort();
+      });
+    }
+
+    async function ensureLiveQuestions(topic) {
+      if (!state.liveEnabled || !TOPIC_CATEGORIES[topic]) return false;
+      const cache = liveCache.get(topic) || {
+        questions: [], pending: null, controller: null, nextRetryAt: 0, updatedAt: 0
+      };
+      liveCache.set(topic, cache);
+      if (availableQuestions(topic).length >= 5) return true;
+      if (cache.pending) return cache.pending;
+      if (Date.now() < cache.nextRetryAt) return false;
+
+      const controller = new AbortController();
+      cache.controller = controller;
+      const timeout = setTimeout(() => controller.abort(), 10000);
+      const request = (async () => {
+        try {
+          const categoryId = TOPIC_CATEGORIES[topic];
+          const response = await window.fetch(
+            `https://opentdb.com/api.php?amount=20&category=${categoryId}&type=multiple`,
+            { signal: controller.signal }
+          );
+          if (!response.ok) throw new Error(`OpenTDB HTTP ${response.status}`);
+          const data = await response.json();
+          if (data.response_code !== 0 || !Array.isArray(data.results)) {
+            throw new Error(`OpenTDB response code ${data.response_code}`);
+          }
+
+          const existing = new Set(
+            [...QUESTIONS[topic], ...cache.questions].map(question => questionKey(question.q))
+          );
+          const incoming = [];
+          for (const result of data.results) {
+            const question = normalizeOpenTdbQuestion(result, topic);
+            if (!question) continue;
+            const key = questionKey(question.q);
+            if (existing.has(key) || state.askedHistory.has(question.id) || state.usedQuestions.has(question.id)) continue;
+            existing.add(key);
+            incoming.push(question);
+          }
+          cache.questions.push(...incoming);
+          if (cache.questions.length > 60) cache.questions = cache.questions.slice(-60);
+          cache.updatedAt = Date.now();
+          cache.nextRetryAt = incoming.length === 0 && availableQuestions(topic).length === 0
+            ? Date.now() + 30000
+            : 0;
+          saveLiveCache();
+          if (state.phase === "topic" && !topicLoading) refreshTopicCounts();
+          return availableQuestions(topic).length > 0;
+        } catch (error) {
+          cache.nextRetryAt = controller.signal.aborted && !state.liveEnabled ? 0 : Date.now() + 30000;
+          return false;
+        } finally {
+          clearTimeout(timeout);
+          cache.controller = null;
+        }
+      })();
+
+      cache.pending = request;
+      try {
+        return await request;
+      } finally {
+        if (cache.pending === request) cache.pending = null;
+      }
     }
 
     function makeNode(tag, className, text) {
@@ -1289,6 +1516,7 @@
       playerCountSelect.value = String(playerCount);
       targetScoreInput.value = String(state.targetScore);
       passEnabledInput.checked = state.passEnabled;
+      onlineEnabledInput.checked = state.liveEnabled;
       renderHistoryStatus();
       participantList.replaceChildren();
 
@@ -1414,17 +1642,25 @@
     }
 
     function unusedQuestionCount() {
+      if (state.liveEnabled) {
+        let live = 0;
+        liveCache.forEach(cache => {
+          live += cache.questions.filter(question => !state.askedHistory.has(question.id)).length;
+        });
+        return live;
+      }
       return ALL_QUESTIONS.filter(question => !state.askedHistory.has(question.id)).length;
     }
 
     function renderHistoryStatus() {
       const remaining = unusedQuestionCount();
       const status = $("#history-status");
-      status.textContent = remaining === 0
-        ? t("historyExhausted")
+      const exhausted = remaining === 0;
+      status.textContent = exhausted
+        ? state.liveEnabled ? t("historyOnlineReady") : t("historyExhausted")
         : t("historyRemaining", { n: remaining });
-      status.classList.toggle("exhausted", remaining === 0);
-      $("#start-game-button").disabled = remaining === 0;
+      status.classList.toggle("exhausted", exhausted && !state.liveEnabled);
+      $("#start-game-button").disabled = exhausted && !state.liveEnabled;
     }
 
     function resetQuestionHistory() {
@@ -1436,9 +1672,13 @@
 
     function startGame(event) {
       event.preventDefault();
-      if (unusedQuestionCount() === 0) { renderHistoryStatus(); return; }
+      state.liveEnabled = onlineEnabledInput.checked;
+      if (unusedQuestionCount() === 0 && !state.liveEnabled) { renderHistoryStatus(); return; }
       clearResolutionTimer();
       translationRun++;
+      topicRun++;
+      topicLoading = false;
+      state.topicError = false;
       state.translationPending = false;
       state.currentTranslation = null;
       state.translationError = false;
@@ -1498,13 +1738,19 @@
 
     function renderProgress() {
       const used = state.usedQuestions.size;
-      $("#progress-label").textContent = t("questionsAsked", { used, total: ALL_QUESTIONS.length });
-      $("#game-progress").max = ALL_QUESTIONS.length;
+      if (state.liveEnabled) {
+        $("#progress-label").textContent = t("questionsAskedOnline", { used });
+        $("#game-progress").max = Math.max(1, used, liveQuestionCount());
+      } else {
+        $("#progress-label").textContent = t("questionsAsked", { used, total: ALL_QUESTIONS.length });
+        $("#game-progress").max = ALL_QUESTIONS.length;
+      }
       $("#game-progress").value = used;
     }
 
     function availableQuestions(topic) {
-      return QUESTIONS[topic].filter(question =>
+      const pool = state.liveEnabled ? liveCache.get(topic)?.questions || [] : QUESTIONS[topic];
+      return pool.filter(question =>
         !state.usedQuestions.has(question.id) && !state.askedHistory.has(question.id)
       );
     }
@@ -1532,9 +1778,10 @@
       heading.append(makeNode("span", "turn-avatar", player.avatar), makeNode("span", "", t("chooseTopic", { name })));
       heading.querySelector(".turn-avatar").setAttribute("aria-hidden", "true");
       topicPanel.append(heading);
+      if (state.topicError) topicPanel.append(makeNode("p", "topic-error", t("questionsUnavailable")));
 
       const remainingTotal = Object.keys(QUESTIONS).reduce((sum, topic) => sum + availableQuestions(topic).length, 0);
-      if (remainingTotal === 0) {
+      if (remainingTotal === 0 && !state.liveEnabled) {
         const empty = makeNode("div", "empty-state");
         empty.append(
           makeNode("h2", "", t("noTopicsTitle")),
@@ -1554,11 +1801,14 @@
         const remaining = availableQuestions(topic).length;
         const button = makeNode("button", "topic-button");
         button.type = "button";
-        button.disabled = remaining === 0;
+        button.dataset.topic = topic;
+        button.disabled = remaining === 0 && !state.liveEnabled;
         button.append(
           makeNode("span", "topic-icon", meta.icon),
           makeNode("span", "topic-name", t(meta.key)),
-          makeNode("span", "topic-remaining", t("remaining", { n: remaining }))
+          makeNode("span", "topic-remaining", remaining === 0 && state.liveEnabled
+            ? t("loadQuestions")
+            : t("remaining", { n: remaining }))
         );
         button.querySelector(".topic-icon").setAttribute("aria-hidden", "true");
         button.addEventListener("click", () => selectTopic(topic));
@@ -1587,16 +1837,69 @@
       };
     }
 
-    function selectTopic(topic) {
-      if (state.phase !== "topic" || state.passPending || !QUESTIONS[topic]) return;
-      document.querySelectorAll(".topic-button").forEach(button => { button.disabled = true; });
-      const question = pickQuestion(topic);
-      if (!question) { showTopicSelection(); return; }
+    function refreshTopicCounts() {
+      document.querySelectorAll(".topic-button[data-topic]").forEach(button => {
+        const topic = button.dataset.topic;
+        const remaining = availableQuestions(topic).length;
+        button.disabled = topicLoading || (remaining === 0 && !state.liveEnabled);
+        button.querySelector(".topic-remaining").textContent = remaining === 0 && state.liveEnabled
+          ? t("loadQuestions")
+          : t("remaining", { n: remaining });
+      });
+    }
+
+    function showTopicLoading(topic) {
+      questionPanel.hidden = true;
+      topicPanel.hidden = false;
+      const loading = makeNode("div", "empty-state");
+      loading.setAttribute("role", "status");
+      loading.append(
+        makeNode("h2", "", t("loadingQuestions")),
+        makeNode("p", "", t(TOPIC_META[topic].key))
+      );
+      topicPanel.replaceChildren(loading);
+    }
+
+    function presentQuestion(question) {
+      topicLoading = false;
       state.currentQuestion = question;
-      state.selectedTopic = topic;
+      state.selectedTopic = question.topic;
       state.selectedAnswerIndex = null;
+      state.topicError = false;
       state.phase = "question";
       prepareCurrentQuestionTranslation();
+      if (state.liveEnabled && availableQuestions(question.topic).length < 5) {
+        void ensureLiveQuestions(question.topic);
+      }
+    }
+
+    async function selectTopic(topic) {
+      if (state.phase !== "topic" || state.passPending || topicLoading || !QUESTIONS[topic]) return;
+      const run = ++topicRun;
+      topicLoading = true;
+      state.topicError = false;
+      document.querySelectorAll(".topic-button").forEach(button => { button.disabled = true; });
+      let question = pickQuestion(topic);
+      if (question) { presentQuestion(question); return; }
+
+      if (state.liveEnabled) {
+        const cache = liveCache.get(topic);
+        if (cache && cache.nextRetryAt > Date.now()) {
+          topicLoading = false;
+          state.topicError = true;
+          showTopicSelection();
+          return;
+        }
+        showTopicLoading(topic);
+        await ensureLiveQuestions(topic);
+        if (run !== topicRun || state.phase !== "topic") return;
+        question = pickQuestion(topic);
+        if (question) { presentQuestion(question); return; }
+      }
+      if (run !== topicRun) return;
+      topicLoading = false;
+      state.topicError = state.liveEnabled;
+      showTopicSelection();
     }
 
     function prepareCurrentQuestionTranslation() {
@@ -1756,6 +2059,9 @@
 
     function advanceTurn() {
       translationRun++;
+      topicRun++;
+      topicLoading = false;
+      state.topicError = false;
       state.translationPending = false;
       state.currentTranslation = null;
       state.translationError = false;
@@ -1819,6 +2125,9 @@
     function showWinner(winnerIndexes) {
       clearResolutionTimer();
       translationRun++;
+      topicRun++;
+      topicLoading = false;
+      state.topicError = false;
       state.translationPending = false;
       state.currentTranslation = null;
       state.translationError = false;
@@ -1876,6 +2185,9 @@
     function resetGame(preserveIdentities = true) {
       clearResolutionTimer();
       translationRun++;
+      topicRun++;
+      topicLoading = false;
+      state.topicError = false;
       stopConfetti();
       clearSave();
       if (activeModal) closeModal();
@@ -1884,16 +2196,19 @@
       const oldSound = state.soundEnabled;
       const oldPass = state.passEnabled;
       const oldTranslation = state.translationEnabled;
+      const oldLive = state.liveEnabled;
       const oldAskedHistory = state.askedHistory;
       prefs.language = oldLanguage;
       prefs.soundEnabled = oldSound;
       prefs.passEnabled = oldPass;
       prefs.translationEnabled = oldTranslation;
+      prefs.onlineEnabled = oldLive;
       state = freshState(oldAskedHistory);
       state.language = oldLanguage;
       state.soundEnabled = oldSound;
       state.passEnabled = oldPass;
       state.translationEnabled = oldTranslation;
+      state.liveEnabled = oldLive;
       if (preserveIdentities && oldPlayers.length) {
         setupDrafts = createDefaultDrafts();
         oldPlayers.forEach((player, index) => {
@@ -1980,7 +2295,7 @@
         return {
           ...data,
           players,
-          usedQuestions: [...new Set(data.usedQuestions.filter(id => QUESTION_IDS.has(id)))],
+          usedQuestions: [...new Set(data.usedQuestions.filter(isValidQuestionId))],
           passEnabled: data.passEnabled !== false,
           passPending: data.passPending === true,
           selectedTopic: QUESTIONS[data.selectedTopic] ? data.selectedTopic : null
@@ -2002,6 +2317,9 @@
     function resumeGame() {
       if (!pendingSave || activeModal !== "resume") return;
       translationRun++;
+      topicRun++;
+      topicLoading = false;
+      state.topicError = false;
       state.translationPending = false;
       state.currentTranslation = null;
       state.translationError = false;
@@ -2133,6 +2451,12 @@
       state.passEnabled = passEnabledInput.checked;
       savePrefs();
     });
+    onlineEnabledInput.addEventListener("change", () => {
+      state.liveEnabled = onlineEnabledInput.checked;
+      savePrefs();
+      if (!state.liveEnabled) cancelLiveFetches();
+      renderHistoryStatus();
+    });
     languageSelect.addEventListener("change", () => {
       if (!I18N[languageSelect.value]) return;
       if (state.phase === "resolve") { renderGlobalControls(); return; }
@@ -2205,6 +2529,7 @@
 
     window.addEventListener("resize", () => { if (state.phase === "winner") resizeConfetti(); });
 
+    restoreLiveCache();
     pendingSave = loadSave();
     if (pendingSave) mergeAskedHistory(pendingSave.usedQuestions);
     renderAll();
