@@ -17,7 +17,7 @@ English is the default language. The interface also supports Swedish, Spanish, G
 
 ## Online questions
 
-Online questions are enabled by default. This mode uses only OpenTDB questions and fetches batches of 20 when the cache runs low.
+Online questions are enabled by default. This mode uses only OpenTDB questions. It fetches a batch of 20 when fewer than 10 unasked questions remain.
 
 Turn off `Online questions` in setup to use only the 48 built-in questions. If OpenTDB fails, turn off this mode to play offline.
 

@@ -220,7 +220,7 @@ const QUESTIONS = {
 Two distinct modes are available. Online mode is enabled by default and uses only cached OpenTDB questions. Offline mode uses only the 48 built-in questions. The persisted setup toggle controls the mode and prevents new API requests when offline.
 
 - Map the six local topics to OpenTDB categories: Science 17, History 23, Movies 11, Music 12, Sports 21, and Geography 22.
-- Fetch `https://opentdb.com/api.php?amount=20&category=<id>&type=multiple` when a topic has fewer than five available cached OpenTDB questions. Never select local questions in online mode. Start the refill in the background when possible and await it only when the cache is empty.
+- Fetch `https://opentdb.com/api.php?amount=20&category=<id>&type=multiple` when a topic has fewer than 10 available cached OpenTDB questions. Never select local questions in online mode. Start the refill in the background when possible and await it only when the cache is empty. Background refills do not show the loading message.
 - Share one in-flight request per topic. Use a 10-second abort timeout and a 30-second backoff after network errors, HTTP errors including 429, nonzero API response codes, and duplicate-only batches.
 - Decode HTML entities, shuffle the four answers, and record the correct index. Generate stable `live-<hash>-<hash>` IDs from the question and correct answer so history works across sessions.
 - Deduplicate against the local bank, current cache, current-game IDs, and persistent asked history. This keeps OpenTDB results from overlapping the built-in bank. Render all API text with safe text APIs.
@@ -438,7 +438,8 @@ function checkWinOrNext() {
 - [ ] Rapid double-click on answers doesn't double-score
 - [ ] Mobile viewport (375px) is fully usable
 - [ ] Offline mode and network failures keep local questions playable; disabling Online questions makes no API requests
-- [ ] OpenTDB fetches batches of 20, shares in-flight requests, and reuses its persistent cache after reload
+- [ ] OpenTDB fetches batches of 20 below 10 unasked questions, shares in-flight requests, and reuses its persistent cache after reload
+- [ ] Background refills show no loading message; the message appears only for an empty-cache fetch
 - [ ] OpenTDB deduplication, live-ID history, 429 backoff, and duplicate-only backoff prevent repeats and retry hammering
 - [ ] Online mode never selects or falls back to local questions; offline mode uses only the built-in bank
 - [ ] All five pre-defined UI languages render on every screen/modal, including accented characters (å, ä, ö, ñ, ü, é) and dynamic messages

@@ -802,6 +802,7 @@
     const STORAGE_HISTORY = "know-it-all:asked-history:v1";
     const STORAGE_LIVE_CACHE = "know-it-all:live-cache:v1";
     const TOPIC_CATEGORIES = { Science: 17, History: 23, Movies: 11, Music: 12, Sports: 21, Geography: 22 };
+    const LIVE_REFILL_THRESHOLD = 10;
 
     const I18N = {
       en: {
@@ -1164,7 +1165,7 @@
         questions: [], pending: null, controller: null, nextRetryAt: 0, updatedAt: 0
       };
       liveCache.set(topic, cache);
-      if (availableQuestions(topic).length >= 5) return true;
+      if (availableQuestions(topic).length >= LIVE_REFILL_THRESHOLD) return true;
       if (cache.pending) return cache.pending;
       if (Date.now() < cache.nextRetryAt) return false;
 
@@ -1199,9 +1200,7 @@
           cache.questions.push(...incoming);
           if (cache.questions.length > 60) cache.questions = cache.questions.slice(-60);
           cache.updatedAt = Date.now();
-          cache.nextRetryAt = incoming.length === 0 && availableQuestions(topic).length === 0
-            ? Date.now() + 30000
-            : 0;
+          cache.nextRetryAt = incoming.length === 0 ? Date.now() + 30000 : 0;
           saveLiveCache();
           if (state.phase === "topic" && !topicLoading) refreshTopicCounts();
           return availableQuestions(topic).length > 0;
@@ -1868,7 +1867,7 @@
       state.topicError = false;
       state.phase = "question";
       prepareCurrentQuestionTranslation();
-      if (state.liveEnabled && availableQuestions(question.topic).length < 5) {
+      if (state.liveEnabled && availableQuestions(question.topic).length < LIVE_REFILL_THRESHOLD) {
         void ensureLiveQuestions(question.topic);
       }
     }
