@@ -1,6 +1,7 @@
 # Know-It-All
 
-A local trivia game for 2 to 6 players or teams. It uses one HTML file. You do not need to install anything.
+A local trivia game for 2 to 6 players or teams. It uses one HTML file.
+You do not need to install anything.
 
 ## Run
 
@@ -13,28 +14,36 @@ Open `index.html` in a modern browser. The core game works offline.
 3. Choose a topic and answer the question.
 4. Score one point for each correct answer. The first player or team to reach the target score wins.
 
-English is the default language. The interface also supports Swedish, Spanish, German, and French. Use the language selector to change it.
+English is the default language. The interface also supports Swedish, Spanish,
+German, and French. Use the language selector to change it.
 
 ## Online questions
 
-Online questions are enabled by default. This mode uses only OpenTDB questions. It fetches a batch of 20 when fewer than 10 unasked questions remain.
+Online questions are enabled by default. This mode uses only OpenTDB questions.
+It fetches a batch of 20 when fewer than 10 unasked questions remain.
 
-Turn off `Online questions` in setup to use only the 80 built-in questions. If OpenTDB fails, turn off this mode to play offline.
+Turn off `Online questions` in setup to use only the 80 built-in questions.
+If OpenTDB fails, turn off this mode to play offline.
 
 ## Optional question translation
 
-Select the globe button to translate questions and answers on your device. Original English text stays in small print. Player names do not change.
+Select the globe button to translate questions and answers on your device.
+Original English text stays in small print. Player names do not change.
 
-This feature needs browser support. The browser can download a language pack on first use. If translation is unavailable, the game shows the original English text.
+This feature needs browser support. The browser can download a language pack on
+first use. If translation is unavailable, the game shows the original English text.
 
 ## Saved data
 
-The browser stores settings, the current game, and a list of asked questions on this device. New games exclude asked questions.
+The browser stores settings, the current game, and a list of asked questions on
+this device. New games exclude asked questions.
 
-Use `Reset question history` in setup to allow repeats. Clearing browser data removes these saves.
+Use `Reset question history` in setup to allow repeats.
+Clearing browser data removes these saves.
 
 ## Credits
 
-The built-in bank contains 80 questions written for this project from general knowledge. Online mode retrieves questions from [Open Trivia DB](https://opentdb.com/). Offline mode uses the built-in bank.
+The built-in bank contains 80 questions written for this project from general
+knowledge. Online mode retrieves questions from [Open Trivia DB](https://opentdb.com/).
+Offline mode uses the built-in bank.
 
-Game source: [github.com/etnt/know-it-all](https://github.com/etnt/know-it-all)
