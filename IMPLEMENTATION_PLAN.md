@@ -211,15 +211,15 @@ const QUESTIONS = {
 };
 ```
 
-**Targets:** 6 topics × 8 questions = 48 questions minimum. Each question gets a unique `id` for the current-game `usedQuestions` Set and the persistent `askedHistory` Set.
+**Targets:** 10 topics × 8 questions = 80 questions minimum. Each question gets a unique `id` for the current-game `usedQuestions` Set and the persistent `askedHistory` Set.
 
-**Cross-game history:** Asked IDs are saved immediately in `localStorage` under `know-it-all:asked-history:v1` and excluded from subsequent games, including after browser reloads. Current-game progress remains separate. When all 48 questions have been asked, Start is disabled and a confirmed history reset is offered. If storage is unavailable, history still works in memory for the current session.
+**Cross-game history:** Asked IDs are saved immediately in `localStorage` under `know-it-all:asked-history:v1` and excluded from subsequent games, including after browser reloads. Current-game progress remains separate. When all 80 questions have been asked, Start is disabled and a confirmed history reset is offered. If storage is unavailable, history still works in memory for the current session.
 
 ### 5.2 OpenTDB Batch and Cache (implemented)
 
-Two distinct modes are available. Online mode is enabled by default and uses only cached OpenTDB questions. Offline mode uses only the 48 built-in questions. The persisted setup toggle controls the mode and prevents new API requests when offline.
+Two distinct modes are available. Online mode is enabled by default and uses only cached OpenTDB questions. Offline mode uses only the 80 built-in questions. The persisted setup toggle controls the mode and prevents new API requests when offline.
 
-- Map the six local topics to OpenTDB categories: Science 17, History 23, Movies 11, Music 12, Sports 21, and Geography 22.
+- Map the 10 local topics to OpenTDB categories: Science 17, History 23, Movies 11, Music 12, Sports 21, Geography 22, Books 10, Animals 27, Arts 25, and General Knowledge 9.
 - Fetch `https://opentdb.com/api.php?amount=20&category=<id>&type=multiple` when a topic has fewer than 10 available cached OpenTDB questions. Never select local questions in online mode. Start the refill in the background when possible and await it only when the cache is empty. Background refills do not show the loading message.
 - Share one in-flight request per topic. Use a 10-second abort timeout and a 30-second backoff after network errors, HTTP errors including 429, nonzero API response codes, and duplicate-only batches.
 - Decode HTML entities, shuffle the four answers, and record the correct index. Generate stable `live-<hash>-<hash>` IDs from the question and correct answer so history works across sessions.
@@ -402,7 +402,7 @@ function checkWinOrNext() {
 20. [ ] **Milestone:** Full sensory experience
 
 ### Phase 4 — Extras (optional)
-21. [ ] Expand question bank to 6 topics × 8+ questions
+21. [x] Expand question bank to 10 topics × 8 questions
 22. [ ] localStorage save/resume
 23. [ ] Pass-and-play modal
 24. [x] OpenTDB integration with batched fetches, persistent per-topic cache, request deduplication, and failure backoff
@@ -429,7 +429,7 @@ function checkWinOrNext() {
 - [ ] HTTP 429, API errors, and offline mode fall back to local questions without blocking play
 - [ ] Current-game progress resets correctly, while cross-game asked history is preserved unless explicitly reset
 - [ ] Asked questions remain excluded after Play Again and browser reload
-- [ ] Exhausting all 48 questions disables Start and the confirmed history reset restores the bank
+- [ ] Exhausting all 80 questions disables Start and the confirmed history reset restores the bank
 - [ ] Wrong answer shows correct answer for ~1.5s
 - [ ] Winner screen triggers at exactly `targetScore`
 - [ ] Play Again fully resets state
@@ -461,7 +461,7 @@ function checkWinOrNext() {
 | `BACKGROUND.md` | Original spec (existing) |
 | `IMPLEMENTATION_PLAN.md` | This document |
 
-**Current implementation:** `index.html` is ~118 KB (~2,500 lines), including 48 built-in questions, OpenTDB batches with a persistent cache, cross-game asked history, five UI dictionaries, avatar setup, synthesized audio and applause, local save/resume, pass-and-play, and opt-in browser question translation with original small print. Optional cloud-provider translation, timers, and streak bonuses are not included.
+**Current implementation:** `index.html` is ~124 KB (~2,600 lines), including 80 built-in questions across 10 topics, OpenTDB batches with a persistent cache, cross-game asked history, five UI dictionaries, avatar setup, synthesized audio and applause, local save/resume, pass-and-play, and opt-in browser question translation with original small print. Optional cloud-provider translation, timers, and streak bonuses are not included.
 
 ---
 

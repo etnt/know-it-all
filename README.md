@@ -19,7 +19,7 @@ English is the default language. The interface also supports Swedish, Spanish, G
 
 Online questions are enabled by default. This mode uses only OpenTDB questions. It fetches a batch of 20 when fewer than 10 unasked questions remain.
 
-Turn off `Online questions` in setup to use only the 48 built-in questions. If OpenTDB fails, turn off this mode to play offline.
+Turn off `Online questions` in setup to use only the 80 built-in questions. If OpenTDB fails, turn off this mode to play offline.
 
 ## Optional question translation
 
@@ -35,6 +35,6 @@ Use `Reset question history` in setup to allow repeats. Clearing browser data re
 
 ## Credits
 
-The built-in bank contains 48 questions written for this project from general knowledge. Online mode retrieves questions from [Open Trivia DB](https://opentdb.com/). Offline mode uses the built-in bank.
+The built-in bank contains 80 questions written for this project from general knowledge. Online mode retrieves questions from [Open Trivia DB](https://opentdb.com/). Offline mode uses the built-in bank.
 
 Game source: [github.com/etnt/know-it-all](https://github.com/etnt/know-it-all)
