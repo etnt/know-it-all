@@ -27,11 +27,13 @@ If OpenTDB fails, turn off this mode to play offline.
 
 ## Optional question translation
 
-Select the globe button to translate questions and answers on your device.
-Original English text stays in small print. Player names do not change.
+Select the globe button to translate questions and answers. The game uses the
+browser translator when available and MyMemory otherwise. Original English text
+stays in small print. Player names do not change.
 
-This feature needs browser support. The browser can download a language pack on
-first use. If translation is unavailable, the game shows the original English text.
+Browser translation can download a language pack on first use. MyMemory needs
+internet and has daily usage limits. If both methods fail, the game shows the
+original English text.
 
 ## Saved data
 
@@ -46,4 +48,5 @@ Clearing browser data removes these saves.
 The built-in bank contains 80 questions written for this project from general
 knowledge. Online mode retrieves questions from [Open Trivia DB](https://opentdb.com/).
 Offline mode uses the built-in bank.
+Translation fallback is provided by [MyMemory](https://mymemory.translated.net/).
 

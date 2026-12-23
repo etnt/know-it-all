@@ -873,7 +873,7 @@
         loadingQuestions: "Loading questions from OpenTDB…", loadQuestions: "Load questions",
         questionsUnavailable: "Could not load OpenTDB questions. Try another topic, check your connection, or turn off Online questions.",
         translationOn: "Translation on", translationOff: "Translation off", translationUnsupportedShort: "Translation N/A",
-        translationHint: "Optional on-device question translation. Original English appears in small print. First use may download a language pack.",
+        translationHint: "Optional translation using your browser or MyMemory. Original English appears in small print. Browser translation may download a language pack. MyMemory needs internet and has daily limits.",
         translationUnsupported: "This browser does not support question translation; original English will be used.",
         translating: "Translating question and answers…", useOriginal: "Use original",
         translationFailed: "Translation unavailable — showing the original English.", translated: "Translated",
@@ -901,7 +901,7 @@
         loadingQuestions: "Hämtar frågor från OpenTDB…", loadQuestions: "Hämta frågor",
         questionsUnavailable: "Det gick inte att hämta frågor från OpenTDB. Prova ett annat ämne, kontrollera anslutningen eller stäng av Frågor online.",
         translationOn: "Översättning på", translationOff: "Översättning av", translationUnsupportedShort: "Översättning saknas",
-        translationHint: "Valfri översättning på enheten. Engelsk originaltext visas med liten stil. Första användningen kan hämta ett språkpaket.",
+        translationHint: "Valfri översättning med webbläsaren eller MyMemory. Engelsk originaltext visas med liten stil. Webbläsaren kan hämta ett språkpaket. MyMemory kräver internet och har dagliga gränser.",
         translationUnsupported: "Webbläsaren stöder inte frågeöversättning. Engelsk originaltext används.",
         translating: "Översätter fråga och svar…", useOriginal: "Använd original",
         translationFailed: "Översättning saknas – engelsk originaltext visas.", translated: "Översatt",
@@ -929,7 +929,7 @@
         loadingQuestions: "Cargando preguntas de OpenTDB…", loadQuestions: "Cargar preguntas",
         questionsUnavailable: "No se pudieron cargar preguntas de OpenTDB. Prueba otro tema, revisa la conexión o desactiva Preguntas en línea.",
         translationOn: "Traducción activada", translationOff: "Traducción desactivada", translationUnsupportedShort: "Traducción no disponible",
-        translationHint: "Traducción opcional en el dispositivo. El inglés original aparece en letra pequeña. La primera vez puede descargar un paquete de idioma.",
+        translationHint: "Traducción opcional con el navegador o MyMemory. El inglés original aparece en letra pequeña. El navegador puede descargar un paquete de idioma. MyMemory necesita internet y tiene límites diarios.",
         translationUnsupported: "Tu navegador no admite la traducción de preguntas; se usará el inglés original.",
         translating: "Traduciendo pregunta y respuestas…", useOriginal: "Usar original",
         translationFailed: "Traducción no disponible: se muestra el inglés original.", translated: "Traducido",
@@ -957,7 +957,7 @@
         loadingQuestions: "Fragen werden von OpenTDB geladen…", loadQuestions: "Fragen laden",
         questionsUnavailable: "OpenTDB-Fragen konnten nicht geladen werden. Wähle ein anderes Thema, prüfe die Verbindung oder deaktiviere Online-Fragen.",
         translationOn: "Übersetzung an", translationOff: "Übersetzung aus", translationUnsupportedShort: "Übersetzung nicht verfügbar",
-        translationHint: "Optionale Übersetzung auf dem Gerät. Englischer Originaltext erscheint in kleiner Schrift. Beim ersten Mal wird möglicherweise ein Sprachpaket geladen.",
+        translationHint: "Optionale Übersetzung mit dem Browser oder MyMemory. Englischer Originaltext erscheint in kleiner Schrift. Der Browser kann ein Sprachpaket laden. MyMemory benötigt Internet und hat tägliche Limits.",
         translationUnsupported: "Dieser Browser unterstützt keine Fragenübersetzung; englischer Originaltext wird verwendet.",
         translating: "Frage und Antworten werden übersetzt…", useOriginal: "Original verwenden",
         translationFailed: "Übersetzung nicht verfügbar – englischer Originaltext wird angezeigt.", translated: "Übersetzt",
@@ -985,7 +985,7 @@
         loadingQuestions: "Chargement des questions d’OpenTDB…", loadQuestions: "Charger des questions",
         questionsUnavailable: "Impossible de charger les questions d’OpenTDB. Essayez un autre thème, vérifiez la connexion ou désactivez Questions en ligne.",
         translationOn: "Traduction activée", translationOff: "Traduction désactivée", translationUnsupportedShort: "Traduction indisponible",
-        translationHint: "Traduction facultative sur l’appareil. L’anglais original apparaît en petits caractères. Un pack de langue peut être téléchargé à la première utilisation.",
+        translationHint: "Traduction facultative avec le navigateur ou MyMemory. L’anglais original apparaît en petits caractères. Le navigateur peut télécharger un pack de langue. MyMemory nécessite Internet et applique des limites quotidiennes.",
         translationUnsupported: "Votre navigateur ne prend pas en charge la traduction des questions ; l’anglais original sera utilisé.",
         translating: "Traduction de la question et des réponses…", useOriginal: "Utiliser l’original",
         translationFailed: "Traduction indisponible — le texte anglais original est affiché.", translated: "Traduit",
@@ -1323,16 +1323,35 @@
       return isDefault ? t("playerDefault", { n: index + 1 }) : player.name;
     }
 
-    function translationSupported() {
+    function nativeTranslationSupported() {
       return Boolean(window.Translator?.create || window.translation?.createTranslator);
+    }
+
+    function translationSupported() {
+      return nativeTranslationSupported() || typeof window.fetch === "function";
     }
 
     const TranslationEngine = {
       async translate(question, targetLanguage, isCancelled = () => false) {
-        const cacheKey = `${question.id}:en:${targetLanguage}:browser-v1:${JSON.stringify([question.q, ...question.answers])}`;
+        const cacheKey = `${question.id}:en:${targetLanguage}:v2:${JSON.stringify([question.q, ...question.answers])}`;
         if (translationCache.has(cacheKey)) return translationCache.get(cacheKey);
         if (!translationSupported()) throw new Error("Translation is not supported");
 
+        if (nativeTranslationSupported()) {
+          try {
+            const translated = await this.translateNative(question, targetLanguage, isCancelled);
+            translationCache.set(cacheKey, translated);
+            return translated;
+          } catch (error) {
+            if (isCancelled()) throw error;
+          }
+        }
+        const translated = await this.translateMyMemory(question, targetLanguage, isCancelled);
+        translationCache.set(cacheKey, translated);
+        return translated;
+      },
+
+      async translateNative(question, targetLanguage, isCancelled) {
         let translator = null;
         try {
           if (window.Translator?.create) {
@@ -1344,18 +1363,49 @@
             }
             translator = await window.translation.createTranslator({ sourceLanguage: "en", targetLanguage });
           }
-
           const results = [];
           for (const text of [question.q, ...question.answers]) {
             if (isCancelled()) throw new Error("Translation cancelled");
-            // Only question content enters translation; player names and UI text never do.
             results.push(await translator.translate(text));
           }
-          const translated = { q: results[0], answers: results.slice(1), language: targetLanguage };
-          translationCache.set(cacheKey, translated);
-          return translated;
+          return { q: results[0], answers: results.slice(1), language: targetLanguage, provider: "browser" };
         } finally {
           translator?.destroy?.();
+        }
+      },
+
+      async translateMyMemory(question, targetLanguage, isCancelled) {
+        const results = [];
+        const texts = [question.q, ...question.answers];
+        for (let index = 0; index < texts.length; index++) {
+          if (isCancelled()) throw new Error("Translation cancelled");
+          // Only question content enters translation; player names and UI text never do.
+          results.push(await this.translateMyMemoryText(texts[index], targetLanguage));
+          if (index < texts.length - 1) await new Promise(resolve => setTimeout(resolve, 120));
+        }
+        return { q: results[0], answers: results.slice(1), language: targetLanguage, provider: "mymemory" };
+      },
+
+      async translateMyMemoryText(text, targetLanguage) {
+        const cacheKey = `mymemory:en:${targetLanguage}:${text}`;
+        if (translationCache.has(cacheKey)) return translationCache.get(cacheKey);
+        if (new TextEncoder().encode(text).length > 500) throw new Error("Text exceeds the MyMemory limit");
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 10000);
+        try {
+          const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=en%7C${encodeURIComponent(targetLanguage)}`;
+          const response = await window.fetch(url, { signal: controller.signal });
+          if (!response.ok) throw new Error(`MyMemory HTTP ${response.status}`);
+          const data = await response.json();
+          const translated = data.responseData?.translatedText;
+          if (Number(data.responseStatus) !== 200 || !translated || /MYMEMORY WARNING|QUERY LENGTH LIMIT/i.test(translated)) {
+            throw new Error("MyMemory translation limit or error");
+          }
+          const decoded = decodeOpenTdbText(translated);
+          translationCache.set(cacheKey, decoded);
+          return decoded;
+        } finally {
+          clearTimeout(timeout);
         }
       }
     };

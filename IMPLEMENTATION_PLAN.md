@@ -274,7 +274,7 @@ function t(key) {
 
 ### 5.4 Optional On-Device Question Translation
 
-Question translation is **opt-in and off by default**. It uses the browser's built-in on-device Translator API (`Translator.create`, with the older `translation.createTranslator` API as a fallback) when available. No credentials, backend proxy, unofficial Google endpoint, or player data are involved. Unsupported browsers disable the toggle and keep the original English questions.
+Question translation is **opt-in and off by default**. It uses the browser's built-in Translator API when available and automatically falls back to [MyMemory](https://mymemory.translated.net/) when native translation is missing or fails. This supports iPad Safari and other browsers without the native API. No credentials, backend proxy, unofficial Google endpoint, or player data are involved.
 
 1. Use English (`en`) as the source language and the selected UI language as the target. English questions need no translation. First use may require the browser to download a language pack; the core game remains fully playable offline without it.
 2. Translate the question and all four answers in one async run, preserving their exact array positions and correct-answer index. Show a translating indicator and disable answers while pending.
@@ -283,7 +283,8 @@ Question translation is **opt-in and off by default**. It uses the browser's bui
 5. Offer **Use original** while pending. Cancellation and all phase/preference changes invalidate the run token so late results cannot replace text. Failure restores keyboard focus, shows a warning, and enables the original English answers.
 6. Language or toggle changes before answering start a fresh translation run. Lock both controls during the short answer-reveal phase so answered text never changes mid-resolution.
 7. Cancel pending work on turn advancement, reset, resume, and winner announcement. Preserve the opt-in preference across rematches; keep the translation cache in memory only.
-8. Never include player/team names in translation payloads. Mark the app, modals, turn headings, winner title, and dynamic name elements with `translate="no"` / `notranslate` so automatic page translation cannot rename players.
+8. For MyMemory, translate the five strings sequentially with a short delay, a 500-byte limit per string, a 10-second timeout, and response-status and quota-warning checks. Anonymous usage has daily limits. Cache each translated string as well as the complete order-safe question result.
+9. Never include player/team names in translation payloads. Mark the app, modals, turn headings, winner title, and dynamic name elements with `translate="no"` / `notranslate` so automatic page translation cannot rename players.
 
 ---
 
@@ -367,7 +368,7 @@ function checkWinOrNext() {
 | **Pass-and-play modal** | Low | Overlay between turns: "[Avatar] Pass to [Name]" + ready button |
 | **OpenTDB API** | Implemented | Batches of 20, persistent per-topic cache, deduplication, backoff, and offline fallback; see §5.2 |
 | **Five-language UI** | Low | Inline English, Swedish, Spanish, German, and French dictionaries; selector and saved preference; see §5.3 |
-| **On-device question translation** | Medium | Opt-in browser translation, original small print, order-safe cache, and source fallback; see §5.4 |
+| **Browser and MyMemory translation** | Implemented | Native translation with MyMemory fallback for iPad Safari, original small print, order-safe cache, and source fallback; see §5.4 |
 | **Timer per question** | Medium | 15s countdown bar; timeout = wrong answer |
 | **Streak bonus** | Low | +2 points for 3 correct in a row, with special sound |
 
@@ -450,6 +451,8 @@ function checkWinOrNext() {
 - [ ] Cancellation, translator failure, and unsupported browsers show the source question and enable answers
 - [ ] Language controls lock during resolve, and late translation results cannot change answered text
 - [ ] Player names never enter translation and remain unchanged on the winner screen, even when a mock translator maps `Bodil` to `Wedding`
+- [ ] MyMemory fallback translates questions and answers in a WebKit iPad profile, with original small print and no layout overflow
+- [ ] MyMemory quota and network failures restore playable English without disabling future attempts
 
 ---
 
@@ -461,7 +464,7 @@ function checkWinOrNext() {
 | `BACKGROUND.md` | Original spec (existing) |
 | `IMPLEMENTATION_PLAN.md` | This document |
 
-**Current implementation:** `index.html` is ~124 KB (~2,600 lines), including 80 built-in questions across 10 topics, OpenTDB batches with a persistent cache, cross-game asked history, five UI dictionaries, avatar setup, synthesized audio and applause, local save/resume, pass-and-play, and opt-in browser question translation with original small print. Optional cloud-provider translation, timers, and streak bonuses are not included.
+**Current implementation:** `index.html` is ~127 KB (~2,650 lines), including 80 built-in questions across 10 topics, OpenTDB batches with a persistent cache, cross-game asked history, five UI dictionaries, avatar setup, synthesized audio and applause, local save/resume, pass-and-play, and opt-in browser or MyMemory question translation with original small print. Timers and streak bonuses are not included.
 
 ---
 
