@@ -22,7 +22,7 @@ German, and French. Use the language selector to change it.
 Online questions are enabled by default. This mode uses only OpenTDB questions.
 It fetches a batch of 20 when fewer than 10 unasked questions remain.
 
-Turn off `Online questions` in setup to use only the 80 built-in questions.
+Turn off `Online questions` in setup to use only the 112 built-in questions.
 If OpenTDB fails, turn off this mode to play offline.
 
 ## Optional question translation
@@ -45,8 +45,8 @@ Clearing browser data removes these saves.
 
 ## Credits
 
-The built-in bank contains 80 questions written for this project from general
-knowledge. Online mode retrieves questions from [Open Trivia DB](https://opentdb.com/).
+The built-in bank contains 112 questions across 14 topics, written for this
+project from general knowledge. Online mode retrieves questions from [Open Trivia DB](https://opentdb.com/).
 Offline mode uses the built-in bank.
 Translation fallback is provided by [MyMemory](https://mymemory.translated.net/).
 
