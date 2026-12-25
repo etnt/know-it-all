@@ -7,6 +7,8 @@ You do not need to install anything.
 
 Open `index.html` in a modern browser. The core game works offline.
 
+Or try it [here](https://etnt.github.io/know-it-all)
+
 ## Play
 
 1. Choose the player count, names, avatars, and winning score.
